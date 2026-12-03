@@ -26,6 +26,7 @@ A recovery is not something you get to repeat, and there is no way to add deriva
 | **Applies to** | Fireblocks workspaces backed up with CoinCover |
 | **Who sets it up** | An organisation owner, in CoinCover Control. CoinCover is not involved |
 | **Access needed** | A Fireblocks read-only (Viewer) API user, and its private key |
+| **Fireblocks regions** | US, EU, EU2 and Sandbox. You choose your workspace's region when you link it |
 | **What CoinCover reads** | Vault accounts, the assets in each, and the addresses under them. Nothing else |
 | **Refresh** | Once a day at a fixed time, plus on demand whenever you want it |
 | **Where you receive it** | Inside a workspace recovery package, as a CSV alongside the key material |
@@ -135,6 +136,7 @@ Setup produces three things. It's easier to follow once you know where each one 
 
     In the dialog:
 
+    - **Fireblocks region:** choose the region your Fireblocks workspace is hosted in. Each option shows the Fireblocks API address Control will call. It starts on **US**, which is right for most workspaces. See [Choosing the Fireblocks region](#choosing-the-fireblocks-region) below.
     - **Fireblocks API Key:** paste the API key you copied.
     - **Private CSR Key:** paste the **entire contents** of `api_private.key`, including the `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----` lines. To copy the whole file without opening it, run this in the same folder:
       <CodeGroup>
@@ -164,6 +166,25 @@ Setup produces three things. It's easier to follow once you know where each one 
   </Step>
 </Steps>
 
+### Choosing the Fireblocks region
+
+Fireblocks runs separate regions, and each one has its own API address:
+
+| Region | API address |
+| --- | --- |
+| US | `api.fireblocks.io` |
+| EU | `eu-api.fireblocks.io` |
+| EU2 | `eu2-api.fireblocks.io` |
+| Sandbox | `sandbox-api.fireblocks.io` |
+
+An API user exists only in the region where its workspace is hosted. If Control calls a different region, Fireblocks doesn't recognise the API user and the first refresh fails.
+
+- **Sandbox:** if you sign in to your workspace at `sandbox.fireblocks.io`, it's a Fireblocks Developer Sandbox workspace. Choose **Sandbox**.
+- **US:** Fireblocks' default region. Testnet and mainnet workspaces you sign in to at `console.fireblocks.io` are hosted here unless your organisation arranged hosting in Europe with Fireblocks. Choose **US**.
+- **EU or EU2:** choose these only if your workspace is hosted in one of Fireblocks' European regions.
+
+If you're not sure which region your workspace is in, ask your Fireblocks account manager or Fireblocks support before linking. Your developers may also know: any code that already calls your workspace through the Fireblocks SDK names the region in its base path setting (`BasePath.US`, `BasePath.EU`, `BasePath.EU2` or `BasePath.Sandbox`).
+
 ### Troubleshooting setup
 
 | What you see | What it means | What to do |
@@ -176,6 +197,7 @@ Setup produces three things. It's easier to follow once you know where each one 
 | _Must be an unencrypted PEM-encoded private key_ | The key is passphrase-protected, or the CSR was pasted instead of the key | Paste the contents of `api_private.key`, not `api_user.csr`. If the key starts with `-----BEGIN ENCRYPTED PRIVATE KEY-----`, generate a new pair with `-nodes` |
 | _Private key appears truncated_ | The last line was missed when copying | Copy the whole file with the clipboard command above |
 | _API key must be a valid UUID_ | Something other than the API key was pasted | Copy the API key from the API user's row in Fireblocks |
+| The first refresh fails with _Error getting User certificate_, and the message names a Fireblocks region | Fireblocks doesn't recognise the API user in that region. Usually the wrong region was chosen | Select **Update credentials**, choose your workspace's region, and paste the API key and private key again. See [Choosing the Fireblocks region](#choosing-the-fireblocks-region) |
 
 ## Keeping it current
 
@@ -197,7 +219,7 @@ The credentials cannot be read back. They're encrypted the moment they arrive an
 
 ## If you change or revoke credentials
 
-Saving new credentials overwrites the stored pair, returns the workspace to pending, and the next refresh re-reads the whole workspace from scratch. Your previously synced vaults and addresses are retained throughout, so nothing is lost from what CoinCover holds.
+Saving new credentials overwrites the stored pair, returns the workspace to pending, and the next refresh re-reads the whole workspace from scratch. The dialog starts on the region already saved for the workspace. Change it only if the workspace is in a different region. Your previously synced vaults and addresses are retained throughout, so nothing is lost from what CoinCover holds.
 
 Revoking the API user at Fireblocks does not remove anything from CoinCover. The record stays exactly as it was at the last successful refresh and continues to be used at recovery; it simply stops picking up anything new.
 
