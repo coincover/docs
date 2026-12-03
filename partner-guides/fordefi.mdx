@@ -45,6 +45,12 @@ The backup is driven from the Fordefi Console, with CoinCover and Fordefi confir
 
 Recovery is a key return. CoinCover releases the RSA private key under verified conditions, and the customer runs Fordefi's recovery tool themselves on an offline machine.
 
+This interactive walkthrough shows steps 2 and 3: decrypting the returned RSA private key and running the Fordefi recovery tool.
+
+<div style={{ position: "relative", boxSizing: "content-box", maxHeight: "80vh", width: "100%", aspectRatio: "1.54", padding: "40px 0" }}>
+  <iframe src="https://app.supademo.com/embed/cmsx90spp03d8nh1yzb4tt3cx?embed_v=2&utm_source=docs" loading="lazy" title="Fordefi recovery walkthrough" allow="clipboard-write" frameBorder="0" allowFullScreen style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}></iframe>
+</div>
+
 <Steps>
   <Step title="Request recovery through CoinCover Control">
     Initiate a recovery request in CoinCover Control. Release is gated by identity verification and your approval policy. As part of the request you supply a **public GPG key**, which CoinCover uses to encrypt the recovery package in transit.
