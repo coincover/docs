@@ -6,7 +6,7 @@ Lookup tables for the CoinCover CLI. For the install-and-use walkthrough, see th
 
 ## Environments and API hosts
 
-During first-time setup (or via **Switch environment / API key**) you choose one of four environments. The CLI stores one API key per environment.
+In **Online workflows**, during first-time setup (or via **Switch environment / API key**), you choose one of two environments. The CLI stores one API key per environment. **Offline workflows** use no environment or API key.
 
 | Environment | API host |
 | --- | --- |
@@ -15,16 +15,35 @@ During first-time setup (or via **Switch environment / API key**) you choose one
 
 Environments that already have a saved API key are marked **(key saved)** in the list.
 
+## Workflows
+
+Every time it starts, the CLI asks **Which workflows do you need?** The choice isn't saved.
+
+| Choice | What it means |
+| --- | --- |
+| **Online workflows** | API key required. Uses the saved environment, API key and identity. |
+| **Offline workflows** | No network and no API key. Doesn't read or write `~/.coincover/config.json`. |
+
 ## Main menu
 
-| Menu item | What it does |
-| --- | --- |
-| **Back up key material** | Encrypt a key file locally and upload ciphertext to CoinCover. |
-| **Recover key material** | Decrypt a released recovery package on this machine (no API calls). |
-| **Switch environment / API key** | Point the CLI at another environment or enter a new API key. |
-| **Set / update saved User ID & Customer name** | Edit global identity defaults for backups. |
-| **? Help** | Short descriptions of each menu action. |
-| **Exit** | Close the CLI. |
+| Menu item | Online | Offline | What it does |
+| --- | --- | --- | --- |
+| **Back up key material** | Yes | No | Encrypt a key file locally and upload ciphertext to CoinCover. |
+| **Process Control backup request** | Yes | Yes | Read a request file downloaded from CoinCover Control, encrypt each backup locally, and write a response file to upload in Control. Uploads nothing. |
+| **Recover key material** | Yes | Yes | Decrypt a released recovery package on this machine (no API calls). |
+| **Switch environment / API key** | Yes | No | Point the CLI at another environment or enter a new API key. |
+| **Set / update saved User ID & Customer name** | Yes | No | Edit global identity defaults for backups. |
+| **? Help** | Yes | Yes | Short descriptions of each menu action. |
+| **Exit** | Yes | Yes | Close the CLI. |
+
+## Recovery routes
+
+After **Recover key material**, the CLI asks **Which recovery package do you have?** Decrypt the recovery package with GPG outside the CLI first.
+
+| Route | Backups | You select |
+| --- | --- | --- |
+| **Data recovery (no RSA private key)** | **RSA + passphrase**, **RSA only** | The GPG-decrypted recovery file (binary or base64) |
+| **RSA private key** | **Envelope encryption + passphrase**, **Envelope encryption only**, and older small-file packages that include the RSA private key | The decrypted PEM private key, then the encrypted backup file |
 
 ## Protection modes and size limits
 
@@ -33,8 +52,11 @@ Environments that already have a saved API key are marked **(key saved)** in the
 | **RSA \+ passphrase (recommended)** | up to **401 bytes** | Two layers; uploads via secure data; enclave checksum verified. |
 | **RSA only** | up to **445 bytes** | One layer; no passphrase. |
 | **Envelope encryption \+ passphrase** | **above 470 bytes**, up to **10 MB** | Passphrase plus DEK envelope; uploads a **ZIP** via secure file. |
+| **Envelope encryption only** | any size, up to **10 MB** | DEK envelope, no passphrase; uploads a **ZIP** via secure file. |
 
-The key file must be non-empty. Envelope mode requires files **larger than 470 bytes**.
+The key file must be non-empty. **Envelope encryption + passphrase** requires files **larger than 470 bytes**. In CoinCover Control, **Envelope encryption only** is labelled **Envelope encryption**.
+
+All modes use a CoinCover RSA-4096 key with RSA-OAEP (SHA-256). When you process a Control backup request and a key file doesn't fit the planned type, the CLI offers the envelope version of the same choice, and the response records the type actually used.
 
 ### Passphrase rules (custom passphrases)
 
@@ -99,14 +121,19 @@ Each line is ISO-timestamped. API keys, passphrases, private keys, and ciphertex
 | --- | --- |
 | **API error** | Read the message; choose **View full error details?** for request/response bodies (long base64 fields may be truncated). Check API key, environment, and network. |
 | **Checksum mismatch after upload** | Do not rely on the backup until investigated; contact CoinCover support with the error details. |
-| **File too large** | For files above 401 bytes, use **Envelope encryption \+ passphrase** (up to 10 MB). For small files, RSA only allows up to 445 bytes vs 401 for RSA \+ passphrase. |
+| **File too large** | For files above 470 bytes, use **Envelope encryption + passphrase** (up to 10 MB). Files of 402 to 470 bytes don't fit a passphrase type: use **RSA only** (up to 445 bytes) or **Envelope encryption only** (any size up to 10 MB). |
+| **"This file is still GPG-encrypted"** | On **Data recovery**, decrypt the recovery file with GPG outside the CLI, then select the decrypted file, not the `.gpg` file. |
+| **"This is an envelope ZIP"** | Envelope backups use the **RSA private key** route. Go back, choose it, then select the decrypted PEM and the ZIP. |
+| **Control says the response file is for a different request** | Nothing was stored. Check you picked the response file for this request from the USB drive. |
+| **Control says a backup failed its checksum** | Nothing from that file was stored. Copy the response file from the USB drive again. If it still fails, encrypt that backup again on the offline device, or contact CoinCover support with the request reference. |
+| **A backup still shows Awaiting encryption** | It was skipped on the offline device. Run **Process Control backup request** again for it, then upload the new response file. |
 | **Wrong private key on recovery** | RSA decryption usually fails immediately; ensure you use the key from the recovery package for this backup. |
 | **Wrong passphrase** | You have three attempts for passphrase-backed backups; passphrase is case-sensitive. |
 | **Unrecognised envelope** | File may be corrupt or not from this CLI; wrong key can rarely produce garbage — verify both files. |
 | **Recovered file "unsupported format" in Archive Utility** | The recovered file is plaintext with a misleading name if the manifest lacked `original_filename`; rename to the correct extension (e.g. `.jpeg`). |
 | **Selected payload.enc instead of ZIP** | Go up one folder and choose `*-backup-package.zip`, not files inside an extracted package. |
 | **Permission denied (Linux/macOS)** | Run `chmod +x` on the binary. |
-| **macOS blocks the app** | See the Gatekeeper steps in the [Key Vault CLI guide](/business-recovery/cli-integration-guide#install-and-run). |
+| **macOS blocks the app** | See the Gatekeeper steps in the [Key Vault CLI guide](/institutional-recovery/cli-integration-guide#install-and-run). For the files downloaded from Control, open **System Settings**, choose **Privacy & Security**, then **Open Anyway**. |
 | **Cancelled backup before review** | No upload occurred; safe to restart. |
 | **Declined review (Proceed? No)** | No API calls; nothing changed on CoinCover. |
 
@@ -114,6 +141,6 @@ Each line is ISO-timestamped. API keys, passphrases, private keys, and ciphertex
 
 - **Passphrases:** store backup passphrases (CLI-generated or your own) in a team vault or password manager, separate from key files and from the encrypted backup blob.
 - **API keys:** treat like secrets; do not commit `~/.coincover/config.json` to source control.
-- **Environment:** read the **Environment:** line in the CLI before backing up — confirm you are on `prod` (or your intended target), not `dev` or `staging`.
-- **Machine:** prefer a dedicated, patched workstation with disk encryption for backup and recovery operations.
+- **Environment:** read the **Environment:** line in the CLI before backing up — confirm you are on `prod` (or your intended target), not `uat`.
+- **Machine:** prefer a dedicated, patched workstation with disk encryption for backup and recovery operations. For the strictest setups, use **Offline workflows** on a device that never connects to a network.
 - **Recovery files:** handle released private keys and ciphertext with the same care as plaintext keys; delete local copies when your policy allows.
