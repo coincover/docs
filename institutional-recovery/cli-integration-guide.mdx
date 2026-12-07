@@ -4,12 +4,20 @@ title: "CLI integration guide"
 
 The CoinCover Key Vault CLI replaces the legacy `coincover/crypt` Docker image. It lets you:
 
-- **Back up** private key files by encrypting them on your machine and uploading only ciphertext to CoinCover.
-- **Recover** key material locally after CoinCover Control has released a recovery package and your approval policy is satisfied.
+- **Back up from a Control request, offline.** Plan your backups in CoinCover Control, encrypt the key files on a device with no network connection, and bring only the encrypted response back to Control to store. See [Back up from a Control request (offline)](#back-up-from-a-control-request-offline).
+- **Back up with an API key, online.** Encrypt a key file on your machine and upload only ciphertext to CoinCover. See [Back up key material (online)](#back-up-key-material-online).
+- **Recover** key material on your own machine after CoinCover Control has released a recovery package and your approval policy is satisfied.
 
-Your plaintext key material never leaves your machine during backup. Recovery is performed entirely on your machine once you have the released files — no network is required for the recover flow.
+Your plaintext key material never leaves your machine during backup. Recovery is performed entirely on your machine once you have the released files, and needs no network.
 
-The CLI is **interactive**: there are no subcommands today. Run the binary, choose an action from the menu, and follow the prompts. Many steps include a **? Help** option with more context.
+The CLI is **interactive**: there are no subcommands today. Run the binary, choose **Online workflows** or **Offline workflows**, pick an action from the menu, and follow the prompts. Many steps include a **? Help** option with more context.
+
+|  | Offline workflows | Online workflows |
+| --- | --- | --- |
+| **Network** | None. The CLI makes no network calls. | Calls CoinCover's keys API for the environment you choose. |
+| **API key** | Not needed | Required |
+| **Saved settings** | None. `~/.coincover/config.json` is not read or written. | Environment, API key and identity saved in `~/.coincover/config.json` |
+| **Menu** | **Process Control backup request**, **Recover key material**, **? Help**, **Exit** | **Back up key material**, **Process Control backup request**, **Recover key material**, **Switch environment / API key**, **Set / update saved User ID & Customer name**, **? Help**, **Exit** |
 
 For the full menu, environments, size limits, config, and troubleshooting tables, see the [CLI reference](/institutional-recovery/cli-reference).
 
@@ -19,27 +27,42 @@ For the full menu, environments, size limits, config, and troubleshooting tables
 
 | Requirement | Notes |
 | --- | --- |
-| **API key** | Obtain from CoinCover as part of your onboarding or Control setup. The CLI stores one key per environment on your machine. |
 | **Supported platform** | macOS (Intel or Apple Silicon), Linux (x86\_64 or ARM64), or Windows x64. |
+| **CLI version** | v0.15.0 or later for **Offline workflows**, **Process Control backup request** and **Data recovery (no RSA private key)**. |
 
-### For backup
+### For backup from a Control request (offline)
+
+| Requirement | Notes |
+| --- | --- |
+| **CLI backups enabled for your organisation** | **With the CoinCover CLI** appears under **Add backup** in Control when CLI backups are enabled for your organisation and your plan has room. If it shows **Not in your plan** or **Limit reached**, ask CoinCover support. |
+| **Organisation Owner** | Only an Organisation Owner who has completed identity verification can create a backup request. |
+| **An offline device** | macOS (Apple silicon or Intel), Windows x64, or Linux (x64 or arm64). No network connection is needed. |
+| **A USB drive** | To carry the request to the offline device and the response back. |
+| **Key files** | On the offline device, within the size limit for each backup's encryption type. |
+
+### For backup with an API key (online)
+
+| Requirement | Notes |
+| --- | --- |
+| **API key** | Obtain from CoinCover as part of your onboarding. The CLI stores one key per environment on your machine. |
 
 | Requirement | Notes |
 | --- | --- |
 | **Network** | The CLI calls CoinCover's keys API for the environment you select. |
 | **Backup name** and **Backup ID** | You enter these during the flow; they identify the package in CoinCover. |
 | **Control ID** | Your CoinCover Control workspace identifier for this backup. |
-| **Key file** | **RSA \+ passphrase:** up to **401 bytes**. **RSA only:** up to **445 bytes**. **Envelope encryption \+ passphrase:** above **470 bytes**, up to **10 MB** (ZIP upload). |
-| **Passphrase custody** (RSA \+ passphrase and envelope) | By default the CLI generates a strong passphrase; you can create your own that meets the CLI rules. You must save it outside the CLI. CoinCover cannot recover it. |
+| **Key file** | **RSA + passphrase:** up to **401 bytes**. **RSA only:** up to **445 bytes**. **Envelope encryption + passphrase:** above **470 bytes**, up to **10 MB** (ZIP upload). **Envelope encryption only:** any size up to **10 MB** (ZIP upload). |
+| **Passphrase custody** (RSA + passphrase and envelope + passphrase) | By default the CLI generates a strong passphrase; you can create your own that meets the CLI rules. You must save it outside the CLI. CoinCover cannot recover it. |
 
 ### For recovery
 
 | Requirement | Notes |
 | --- | --- |
-| **Recovery package** | From CoinCover Control after your approval policy on the original backup is satisfied. |
-| **RSA private key** | Unencrypted PKCS#8 PEM (`-----BEGIN PRIVATE KEY-----`). If the package is GPG-wrapped, **decrypt with GPG outside the CLI first**, then point the CLI at the decrypted PEM. |
-| **Encrypted backup file** | Small backups: RSA ciphertext (binary or base64). Envelope backups: **ZIP package** from the recovery package. |
-| **Backup passphrase** (RSA \+ passphrase and envelope backups) | The passphrase saved at backup time — not your CoinCover Control login. |
+| **Recovery package** | From CoinCover Control after your approval policy on the original backup is satisfied. It's encrypted to your GPG key: **decrypt it with GPG outside the CLI first**. |
+| **Decrypted data recovery file** (RSA + passphrase and RSA only backups) | For **Data recovery (no RSA private key)**. No RSA private key is needed. |
+| **RSA private key** (envelope backups, and older small-file packages that include it) | Unencrypted PKCS#8 PEM (`-----BEGIN PRIVATE KEY-----`), decrypted with GPG outside the CLI. |
+| **Encrypted backup file** (RSA private key route) | Small backups: RSA ciphertext (binary or base64). Envelope backups: **ZIP package** from the recovery package. |
+| **Backup passphrase** (RSA + passphrase and envelope + passphrase backups) | The passphrase saved at backup time — not your CoinCover Control login. |
 
 On **macOS**, install with Homebrew (recommended). On **Linux** and **Windows**, download release binaries.
 
@@ -123,21 +146,18 @@ On macOS without GNU coreutils, use `shasum -a 256` and compare manually against
 
 ### Running the CLI
 
-- No command-line flags are required. Starting the binary shows **CoinCover Key Vault** and the main menu.
+- No command-line flags are required. Starting the binary shows **CoinCover Key Vault** and asks **Which workflows do you need?** Choose **Online workflows** (API key required) or **Offline workflows** (no network and no API key). The choice isn't saved, so the CLI asks every time it starts.
 - Use **arrow keys** and **Enter** to select options.
 - Press **Esc** or **Ctrl\+C** to cancel the current prompt (individual flows exit cleanly where noted below).
 - Choose **? Help** on many screens for in-app explanations.
 
 ## First-time setup
 
-The first time you run the CLI (or whenever required settings are missing), you are guided through setup before the main menu appears.
+Setup applies to **Online workflows** only. **Offline workflows** skip it entirely. The first time you choose online workflows (or whenever required settings are missing), you are guided through setup before the main menu appears. A blank API key is rejected.
 
 <Steps>
   <Step title="Environment">
-    Choose which CoinCover API environment to use — `dev`, `staging`, `uat`, or `prod`. Each maps to a specific API host. Environments that already have a saved API key are marked **(key saved)** in the list.
-  </Step>
-  <Step title="API key">
-    Enter your partner API key for the selected environment which was provided by CoinCover as part of onboarding. Input is masked. The key is saved locally for that environment so you are not prompted again unless you switch environments or update the key from the menu.
+    Choose which CoinCover API environment to use: `uat` or `prod`. Each maps to a specific API host. Environments that already have a saved API key are marked **(key saved)** in the list.
   </Step>
   <Step title="API key">
     Enter your partner API key for the selected environment which was provided by CoinCover as part of onboarding. Input is masked. The key is saved locally for that environment so you are not prompted again unless you switch environments or update the key from the menu.
@@ -154,9 +174,73 @@ The first time you run the CLI (or whenever required settings are missing), you 
 
 After setup, the CLI prints the active **environment** (with API URL) and **saved identity** before each menu cycle. Settings are stored at `~/.coincover/config.json`.
 
-## Back up key material
+## Back up from a Control request (offline)
 
-Choose **Back up key material** from the menu. The flow asks a series of questions, then encrypts and uploads. You can cancel with **Esc** / **Ctrl\+C** until you confirm on the review screen — declining review or cancelling earlier performs **no API calls**.
+Use this when you want your key files encrypted on a device that never connects to the internet. You plan the backups in CoinCover Control, the CLI encrypts them offline, and Control stores only the encrypted result.
+
+```mermaid
+flowchart TD
+    A["Owner in Control: Backups, then Add backup, With the CoinCover CLI"] --> B["Owner in Control: plan the backups, then Create request"]
+    B --> C["CoinCover: creates one RSA-4096 key pair per backup"]
+    C --> D["Owner in Control: Download files to a USB drive"]
+    D --> E["Operator on the offline device: Offline workflows, then Process Control backup request"]
+    E --> F["CLI: encrypts each key file and writes a response file"]
+    F --> G["Owner in Control: Upload response file, Check, Store"]
+    G --> H["Owner in Control: assign an ACL to each backup"]
+```
+
+<Steps>
+  <Step title="Start the request in Control">
+    On the **Backups** page, select **Add backup**. Choose the **Partner** the backups are for, then **With the CoinCover CLI**.
+  </Step>
+  <Step title="Plan the backups">
+    On **Backups**, add one row per key file, up to 20 in one request. Each row needs:
+
+    - **Backup name**: shown on the offline device and in Control.
+    - **Backup ID (optional)**: left empty, it's generated for you. Each backup in a request needs its own.
+    - **Keys**: **Hot** or **Cold**. Cold keeps CoinCover's private key offline, so recovery waits for CoinCover to retrieve it. Hot keeps it in CoinCover's online enclave. One request can mix both. If your partner uses one key type only, every backup uses it.
+    - **Encryption type**: **RSA + passphrase** (recommended), **Envelope encryption + passphrase**, **RSA only** or **Envelope encryption**. See [size limits](/institutional-recovery/cli-reference#protection-modes-and-size-limits).
+
+    Use **All keys** and **All encryption** to set every row at once. Then select **Next: Review**.
+  </Step>
+  <Step title="Review and create the request">
+    Check the request, then select **Create request**. CoinCover creates one RSA-4096 key pair per backup, hot or cold as you chose, and puts the public keys in the request. Nothing encrypted is stored yet.
+
+    <Warning>
+      You can't change a backup's keys or encryption type after the request is created.
+    </Warning>
+  </Step>
+  <Step title="Download the files">
+    Choose the offline device's **Operating system**, then **Download files**. Three files download: the request file, step-by-step instructions, and the CoinCover Key Vault CLI for that operating system. **Copy instructions** copies the same steps. Copy all three files to a USB drive.
+
+    The request stays open on the **Backups** page, with each backup shown as **Awaiting encryption**. Requests don't expire, and everyone in your organisation who can see backups can see them.
+  </Step>
+  <Step title="Encrypt on the offline device">
+    On the offline device, follow the downloaded instructions to unpack and start the CLI. Choose **Offline workflows**, then **Process Control backup request**, and select the request file. The CLI shows the request and asks **Encrypt backups from this request?** For each backup it asks you to select the key file and, for passphrase types, to set and confirm a passphrase.
+
+    If a key file is too big for the encryption type you planned, the CLI offers the envelope version of the same choice. You can skip a backup and encrypt it later. When it finishes, the CLI writes a response file (`.json`) next to the request file. The CLI doesn't upload anything. Copy the response file to the USB drive.
+  </Step>
+  <Step title="Upload the response file">
+    Back in Control, open the **Backups** page and select **Upload response file**. Control checks the file in three steps:
+
+    - **Upload file**: add the `.json` response file.
+    - **Check**: each backup is matched to the request, and envelope checksums are confirmed. A file for a different request, or a backup whose encrypted data changed after the CLI wrote it, stores nothing. A backup that changed encryption type on the device shows **Changed on the device from** the type you planned.
+    - **Store**: select **Store N backups**. RSA backups are checksum-verified in CoinCover's enclave as they're stored.
+
+    Backups skipped on the device stay **Awaiting encryption**. Encrypt them with the CLI and upload the new response file.
+  </Step>
+  <Step title="Assign Access Control Lists">
+    Under **Assign Access Control Lists**, choose the ACL that approves recoveries for each backup. Backups can use different ACLs, or use **Set all to**. Choose **No ACL yet (skip)** to assign one later from the backup's page. See [Set up your Access Control List](/guides/control/approval-control-list).
+  </Step>
+</Steps>
+
+<Note>
+  CoinCover only ever holds encrypted material for these backups. If you set a passphrase, store it safely: CoinCover can't recover it.
+</Note>
+
+## Back up key material (online)
+
+Choose **Online workflows**, then **Back up key material** from the menu. The flow asks a series of questions, then encrypts and uploads. You can cancel with **Esc** / **Ctrl+C** until you confirm on the review screen — declining review or cancelling earlier performs **no API calls**.
 
 <Steps>
   <Step title="Identity for this backup">
@@ -172,11 +256,12 @@ Choose **Back up key material** from the menu. The flow asks a series of questio
     This choice is **permanent for this backup** — it cannot be changed afterward for the same package.
   </Step>
   <Step title="Protection mode">
-    - **RSA \+ passphrase (recommended)** — small files (up to **401 bytes**). Two layers; uploads via secure data; enclave checksum verified.
+    - **RSA + passphrase (recommended)** — small files (up to **401 bytes**). Two layers; uploads via secure data; enclave checksum verified.
     - **RSA only** — small files (up to **445 bytes**). One layer; no passphrase.
-    - **Envelope encryption \+ passphrase** — large files (**above 470 bytes**, up to **10 MB**). Passphrase plus DEK envelope; uploads a **ZIP** via secure file.
+    - **Envelope encryption + passphrase** — large files (**above 470 bytes**, up to **10 MB**). Passphrase plus DEK envelope; uploads a **ZIP** via secure file.
+    - **Envelope encryption only**: any size up to **10 MB**. No passphrase; uploads a **ZIP** via secure file.
 
-    Default is RSA \+ passphrase. Use **? Help** on this screen for size limits and upload paths.
+    Default is RSA + passphrase. Use **? Help** on this screen for size limits and upload paths.
   </Step>
   <Step title="Backup name and Backup ID">
     - **Backup name** — human-readable label (e.g. `q2-treasury-key`).
@@ -190,45 +275,60 @@ Choose **Back up key material** from the menu. The flow asks a series of questio
   <Step title="Backup summary and Control ID">
     A summary shows protection, names, file path, RSA key type, and identity. You are then prompted for **Control ID** (your workspace identifier in CoinCover Control). **You will receive a Control ID for each backup that you purchase from CoinCover.** The summary is shown again with Control ID included.
   </Step>
-  <Step title="Backup summary and Control ID">
-    A summary shows protection, names, file path, RSA key type, and identity. You are then prompted for **Control ID** (your workspace identifier in CoinCover Control). **You will receive a Control ID for each backup that you purchase from CoinCover.** The summary is shown again with Control ID included.
-  </Step>
-  <Step title="Passphrase (RSA + passphrase and envelope)">
+  <Step title="Passphrase (RSA + passphrase and envelope + passphrase)">
     1. Choose **CLI-generated passphrase (recommended)** or **Create my own passphrase** (default: generated).
     2. **Generated path:** the CLI shows a random passphrase in a **Save this passphrase** note with important warnings, then asks you to **type or paste the same passphrase** again to confirm you saved it.
     3. **Custom path:** a **Backup passphrase rules** note lists requirements (16–128 characters, at least three character classes, at least 10 distinct characters, no common passwords or obvious patterns). You enter the passphrase twice via masked prompts; the CLI validates each entry.
 
-    **RSA only** skips this step.
+    **RSA only** and **Envelope encryption only** skip this step.
   </Step>
   <Step title="Review and upload">
     A review panel lists all choices. **Proceed?** defaults to **No**. If you confirm **Yes**, the CLI:
 
     1. Allocates a CoinCover HOT or COLD RSA-4096 key via the API.
-    2. Encrypts locally (small-file: full RSA wrap \+ secure data; envelope: ZIP package \+ secure file).
+    2. Encrypts locally (small-file: full RSA wrap + secure data; envelope: ZIP package + secure file).
     3. For small-file backups, verifies the server checksum; envelope file uploads do not use the same checksum step.
 
-    On success you see **backup\_id**, **key\_id**, key type, environment, backup name, and the path to a saved **receipt** under `~/.coincover/receipts/`. **Keep your passphrase safe** if you used a passphrase mode.
-  </Step>
-  <Step title="Review and upload">
-    A review panel lists all choices. **Proceed?** defaults to **No**. If you confirm **Yes**, the CLI:
-
-    1. Allocates a CoinCover HOT or COLD RSA-4096 key via the API.
-    2. Encrypts locally (small-file: full RSA wrap \+ secure data; envelope: ZIP package \+ secure file).
-    3. For small-file backups, verifies the server checksum; envelope file uploads do not use the same checksum step.
-
-    On success you see **backup\_id**, **key\_id**, key type, environment, backup name, and the path to a saved **receipt** under `~/.coincover/receipts/`. **Keep your passphrase safe** if you used a passphrase mode.
+    On success you see **backup_id**, **key_id**, key type, environment, backup name, and the path to a saved **receipt** under `~/.coincover/receipts/`. **Keep your passphrase safe** if you used a passphrase mode.
   </Step>
 </Steps>
 
 ## Recover key material
 
-Choose **Recover key material** from the menu. This flow is **local only** — it does not call the CoinCover API after you have the files. You need a recovery package from CoinCover Control **after** the approval policy on the original backup is satisfied.
+Choose **Recover key material** from the menu. It's available in both **Offline workflows** and **Online workflows**, and makes no network calls. You need a recovery package from CoinCover Control **after** the approval policy on the original backup is satisfied. See [Recover key material through CoinCover Control](/guides/control/recover-key-material).
 
-<Note>
-  If files are still GPG-encrypted inside the recovery package, decrypt them with GPG **outside** the CLI first. The CLI expects a **decrypted PEM** RSA private key (not the encrypted backup blob), and the **encrypted backup artifact** from backup time — for envelope backups this is the **`…-backup-package.zip`** file (binary or base64), not the individual files inside an extracted folder.
-</Note>
+The recovery package is encrypted to your GPG key. **Decrypt it with GPG outside the CLI first**: the CLI doesn't decrypt GPG. Then the CLI asks **Which recovery package do you have?**
+
+| Route | Use it for | What you select |
+| --- | --- | --- |
+| **Data recovery (no RSA private key)** | **RSA + passphrase** and **RSA only** backups | The GPG-decrypted recovery file. No RSA private key is needed. |
+| **RSA private key** | **Envelope encryption** backups (with or without a passphrase), and older small-file packages that include the RSA private key | The decrypted PEM private key, then the encrypted backup file |
+
+### Data recovery (no RSA private key)
 
 <Steps>
+  <Step title="Choose the route">
+    Choose **Data recovery (no RSA private key)**.
+  </Step>
+  <Step title="Select the decrypted recovery file">
+    Browse to the GPG-decrypted recovery file, binary or base64. Select the decrypted file, not the `.gpg` file and not an RSA private key. If you select a file that's still GPG-encrypted, or an envelope ZIP, the CLI stops and tells you which route to use instead.
+  </Step>
+  <Step title="Passphrase (RSA + passphrase only)">
+    For an **RSA + passphrase** backup, enter the backup passphrase from when you created the backup. You have up to **3 attempts**. **RSA only** skips this step.
+  </Step>
+  <Step title="Output file">
+    The CLI writes the recovered key file as `recovered_<name>` next to the file you selected.
+  </Step>
+</Steps>
+
+### RSA private key
+
+The CLI expects a **decrypted PEM** RSA private key (not the encrypted backup blob), and the **encrypted backup artifact** from backup time. For envelope backups this is the **`…-backup-package.zip`** file (binary or base64), not the individual files inside an extracted folder.
+
+<Steps>
+  <Step title="Choose the route">
+    Choose **RSA private key**.
+  </Step>
   <Step title="RSA private key">
     Browse to the PKCS#8 PEM private key (`-----BEGIN PRIVATE KEY-----` … `-----END PRIVATE KEY-----`).
   </Step>
@@ -240,12 +340,12 @@ Choose **Recover key material** from the menu. This flow is **local only** — i
   <Step title="Recovery summary">
     A summary shows private key path, ciphertext path, format, and either **Package format: Envelope … (ZIP)** with **Recovered as** `recovered_<your-file.ext>`, or **Inner format** for small-file backups.
   </Step>
-  <Step title="Passphrase (RSA + passphrase and envelope)">
+  <Step title="Passphrase (RSA + passphrase and envelope + passphrase)">
     A note explains this is the **backup passphrase** from when you created the backup — not your CoinCover Control password.
 
     - Enter the passphrase.
     - Wrong passphrase: up to **3 attempts** with warnings; then you return to the main menu.
-    - **RSA only** skips this step.
+    - **RSA only** and **Envelope encryption only** skip this step.
   </Step>
   <Step title="Output file">
     Recovered plaintext is written next to the encrypted file:
@@ -258,6 +358,8 @@ Choose **Recover key material** from the menu. This flow is **local only** — i
 </Steps>
 
 ## Managing settings
+
+These options appear in **Online workflows** only.
 
 **Switch environment / API key** — use this before backup work when you need a different CoinCover environment or a new API key. The CLI shows the active environment and API URL after switching.
 
