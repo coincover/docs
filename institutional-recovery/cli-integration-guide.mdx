@@ -196,7 +196,7 @@ flowchart TD
     - **Backup name**: shown on the offline device and in Control.
     - **Backup ID (optional)**: left empty, it's generated for you. Each backup in a request needs its own.
     - **Keys**: **Hot** or **Cold**. Cold keeps CoinCover's private key offline, so recovery waits for CoinCover to retrieve it. Hot keeps it in CoinCover's online enclave. One request can mix both. If your partner uses one key type only, every backup uses it.
-    - **Encryption type**: **RSA + passphrase** (recommended), **Envelope encryption + passphrase**, **RSA only** or **Envelope encryption**. See [size limits](/institutional-recovery/cli-reference#protection-modes-and-size-limits).
+    - **Encryption type**: **RSA + passphrase** (recommended), **Envelope encryption + passphrase**, **RSA only** or **Envelope encryption**. Choose a type that fits the key file: the CLI won't encrypt a file that's outside the type's size limit. See [size limits](/institutional-recovery/cli-reference#protection-modes-and-size-limits).
 
     Use **All keys** and **All encryption** to set every row at once. Then select **Next: Review**.
   </Step>
@@ -210,21 +210,21 @@ flowchart TD
   <Step title="Download the files">
     Choose the offline device's **Operating system**, then **Download files**. Three files download: the request file, step-by-step instructions, and the CoinCover Key Vault CLI for that operating system. **Copy instructions** copies the same steps. Copy all three files to a USB drive.
 
-    The request stays open on the **Backups** page, with each backup shown as **Awaiting encryption**. Requests don't expire, and everyone in your organisation who can see backups can see them.
+    Each backup in the request appears on the **Backups** page with the stage **Key allocated** until it's stored. Requests don't expire, and everyone in your organisation who can see backups can see them.
   </Step>
   <Step title="Encrypt on the offline device">
     On the offline device, follow the downloaded instructions to unpack and start the CLI. Choose **Offline workflows**, then **Process Control backup request**, and select the request file. The CLI shows the request and asks **Encrypt backups from this request?** For each backup it asks you to select the key file and, for passphrase types, to set and confirm a passphrase.
 
-    If a key file is too big for the encryption type you planned, the CLI offers the envelope version of the same choice. You can skip a backup and encrypt it later. When it finishes, the CLI writes a response file (`.json`) next to the request file. The CLI doesn't upload anything. Copy the response file to the USB drive.
+    Each key file must fit the size limit of the encryption type you planned. If it doesn't, the CLI asks `Choose another file for "<backup name>"?` Answer **No** to skip that backup. The CLI never changes a backup's encryption type. When it finishes, the CLI writes a response file (`.json`) next to the request file. The CLI doesn't upload anything. Copy the response file to the USB drive.
   </Step>
   <Step title="Upload the response file">
     Back in Control, open the **Backups** page and select **Upload response file**. Control checks the file in three steps:
 
     - **Upload file**: add the `.json` response file.
-    - **Check**: each backup is matched to the request, and envelope checksums are confirmed. A file for a different request, or a backup whose encrypted data changed after the CLI wrote it, stores nothing. A backup that changed encryption type on the device shows **Changed on the device from** the type you planned.
-    - **Store**: select **Store N backups**. RSA backups are checksum-verified in CoinCover's enclave as they're stored.
+    - **Check**: each backup is matched to the request, and envelope checksums are confirmed. A file for a different request, or a backup whose encrypted data changed after the CLI wrote it, stores nothing.
+    - **Store**: select **Store N backups**. For hot keys, RSA backups are checksum-verified in CoinCover's enclave as they're stored.
 
-    Backups skipped on the device stay **Awaiting encryption**. Encrypt them with the CLI and upload the new response file.
+    Backups skipped on the device aren't stored. To finish them, run **Process Control backup request** again with the same request file, then upload the new response file. If a key file doesn't fit its planned encryption type, plan that backup again in a new request with a type that fits.
   </Step>
   <Step title="Assign Access Control Lists">
     Under **Assign Access Control Lists**, choose the ACL that approves recoveries for each backup. Backups can use different ACLs, or use **Set all to**. Choose **No ACL yet (skip)** to assign one later from the backup's page. See [Set up your Access Control List](/guides/control/approval-control-list).

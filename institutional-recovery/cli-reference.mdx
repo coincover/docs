@@ -56,7 +56,7 @@ After **Recover key material**, the CLI asks **Which recovery package do you hav
 
 The key file must be non-empty. **Envelope encryption + passphrase** requires files **larger than 470 bytes**. In CoinCover Control, **Envelope encryption only** is labelled **Envelope encryption**.
 
-All modes use a CoinCover RSA-4096 key with RSA-OAEP (SHA-256). When you process a Control backup request and a key file doesn't fit the planned type, the CLI offers the envelope version of the same choice, and the response records the type actually used.
+All modes use a CoinCover RSA-4096 key with RSA-OAEP (SHA-256). When you process a Control backup request, each key file must fit the encryption type planned in Control. A file that doesn't fit is refused: choose another file, or skip that backup and plan it again in a new request with a type that fits.
 
 ### Passphrase rules (custom passphrases)
 
@@ -126,7 +126,7 @@ Each line is ISO-timestamped. API keys, passphrases, private keys, and ciphertex
 | **"This is an envelope ZIP"** | Envelope backups use the **RSA private key** route. Go back, choose it, then select the decrypted PEM and the ZIP. |
 | **Control says the response file is for a different request** | Nothing was stored. Check you picked the response file for this request from the USB drive. |
 | **Control says a backup failed its checksum** | Nothing from that file was stored. Copy the response file from the USB drive again. If it still fails, encrypt that backup again on the offline device, or contact CoinCover support with the request reference. |
-| **A backup still shows Awaiting encryption** | It was skipped on the offline device. Run **Process Control backup request** again for it, then upload the new response file. |
+| **A backup from a request still shows Key allocated** | It hasn't been stored yet, for example because it was skipped on the offline device. Run **Process Control backup request** again with the same request file, then upload the new response file. |
 | **Wrong private key on recovery** | RSA decryption usually fails immediately; ensure you use the key from the recovery package for this backup. |
 | **Wrong passphrase** | You have three attempts for passphrase-backed backups; passphrase is case-sensitive. |
 | **Unrecognised envelope** | File may be corrupt or not from this CLI; wrong key can rarely produce garbage — verify both files. |
