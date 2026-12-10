@@ -76,6 +76,7 @@
             "icon": "sliders",
             "pages": [
               "guides/control/get-started",
+              "guides/control/single-sign-on",
               "guides/control/security-keys",
               "guides/control/approval-control-list",
               "guides/control/approve-list-change",
