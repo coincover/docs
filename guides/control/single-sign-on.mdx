@@ -1,0 +1,158 @@
+---
+title: "Set up single sign-on"
+sidebarTitle: "Single sign-on"
+description:
+  "Let your people sign in to CoinCover Control with your company's identity
+  provider, using SAML 2.0 (Microsoft Entra ID, Okta and others) or OpenID
+  Connect (Okta)."
+icon: "key"
+---
+
+With single sign-on (SSO), your people sign in to CoinCover Control through your
+company's identity provider instead of a Control password. Control supports two
+protocols:
+
+| Protocol                  | Use it for                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| **SAML 2.0**              | Microsoft Entra ID (Azure AD), Okta, ADFS and other SAML identity providers. |
+| **OpenID Connect (OIDC)** | Okta. If you use a different OIDC identity provider, talk to us.             |
+
+If your identity provider supports both, either works. With Microsoft Entra ID,
+use SAML.
+
+SSO needs to be in your plan. Talk to your CoinCover account manager or
+[support@coincover.com](mailto:support@coincover.com) if it isn't.
+
+## How SSO works in Control
+
+- **It applies to your whole company.** SSO covers every Control organisation
+  your company has. A change applies to all of them.
+- **It covers the email domains we approve.** You tell us the email domains your
+  people use, such as `yourcompany.com`, and we check and approve them. Your
+  identity provider can sign in only people on those domains. Anyone else in
+  your organisations, such as an outside auditor, keeps signing in with a
+  password and Control's own two-factor authentication.
+- **People still need an invitation.** SSO doesn't create Control accounts on
+  its own. Invite people to Control first; their first SSO sign-in then creates
+  their account and puts them in the organisation they were invited to.
+- **Roles are managed in Control.** Groups and claims in your identity provider
+  aren't mapped to Control roles.
+- **MFA happens in your identity provider.** Control doesn't ask SSO users for
+  its own second factor, so require MFA for the Control app in your identity
+  provider. If your organisation requires security keys for sensitive actions,
+  that still applies. See
+  [Set up your security keys](/guides/control/security-keys).
+- **You choose how strict it is.** **SSO only** means people on your approved
+  domains must use SSO. **SSO or password** keeps passwords as a fallback. Magic
+  links can't be combined with SSO.
+- **CoinCover staff never sign in through your identity provider.**
+
+## Set up SAML
+
+<Steps>
+  <Step title="Get Control's SAML details">
+    An Organisation Owner opens **Settings → Sign-in methods** in Control and, under **Protocol**, chooses **SAML 2.0**. Control shows three values to copy into your identity provider:
+
+    | Control field | What your identity provider calls it |
+    | --- | --- |
+    | **Reply URL (ACS)** | Reply URL (Entra ID), Single sign-on URL (Okta), or Assertion Consumer Service URL |
+    | **Entity ID (audience)** | Identifier (Entra ID), Audience URI (Okta), or SP Entity ID |
+    | **Sign-on URL** | Sign on URL (Entra ID), or the URL of a bookmark tile (Okta) |
+
+    You can also ask CoinCover support for them.
+
+  </Step>
+
+  <Step title="Create the Control app in your identity provider">
+    <Tabs>
+      <Tab title="Microsoft Entra ID">
+        1. Go to **Enterprise applications → New application → Create your own application**, choose *Integrate any other application you don't find in the gallery*, and name it `CoinCover Control`.
+        2. Open **Single sign-on → SAML**. Under **Basic SAML Configuration**, set **Identifier (Entity ID)**, **Reply URL** and **Sign on URL** to Control's values.
+        3. Under **Attributes & Claims**, keep the default claims. Make sure the email address claim comes from the user's mailbox address (`user.mail`).
+        4. Under **Users and groups**, assign the people who should sign in to Control.
+        5. Require MFA for the app with Conditional Access.
+        6. From **SAML Certificates**, copy the **App Federation Metadata Url**.
+      </Tab>
+      <Tab title="Okta">
+        1. Go to **Applications → Create App Integration → SAML 2.0** and name it `CoinCover Control`.
+        2. Set **Single sign-on URL** to Control's **Reply URL (ACS)** (leave *Use this for Recipient URL and Destination URL* ticked) and **Audience URI** to Control's **Entity ID**.
+        3. Set **Name ID format** to Persistent.
+        4. Add three **Attribute Statements**: `email` = `user.email`, `given_name` = `user.firstName`, and `family_name` = `user.lastName`. Control needs all three.
+        5. Assign the people who should sign in to Control, and require two factors in the app's authentication policy.
+        6. On the app's **Sign On** tab, copy the **Metadata URL**.
+        7. Okta's tile for a SAML app doesn't work with Control. Hide it (**Do not display application icon to users**), and add a **Bookmark App** that points to Control's **Sign-on URL** if you want a tile on the Okta dashboard.
+      </Tab>
+      <Tab title="Other providers">
+        Create a SAML 2.0 app with Control's **Reply URL** and **Entity ID**, a persistent Name ID and a signed response. Send attributes for the person's email address, first name and last name, and require MFA for the app. Tell us the attribute names you use, so we can set Control to read them.
+      </Tab>
+    </Tabs>
+
+    <Note>
+      Control needs your identity provider's metadata at a public `https` URL, on your identity provider's own site or on your own domain. It reads your signing certificate from there, so certificate rotation needs no change in Control.
+    </Note>
+
+  </Step>
+
+  <Step title="Turn on SAML in Control">
+    In **Settings → Sign-in methods**, paste your metadata URL, choose **SSO only** or **SSO or password**, and select **Enable SAML SSO**. Or send the metadata URL to CoinCover support and we'll turn it on for you.
+
+    Control reads Microsoft Entra ID's default attributes unless told otherwise. If you use Okta or another provider, ask CoinCover support to set the email attribute for you. Only CoinCover can change it.
+
+  </Step>
+
+<Step title="Send us your email domains">
+  Send CoinCover support the email domains your people use. We check that your
+  company owns each one and approve them. Until a domain is approved, nobody on
+  it can sign in with SSO.
+</Step>
+
+  <Step title="Test it">
+    In a private browser window, someone who has been invited to Control enters their email on the sign-in page and selects **Continue with single sign-on**. They sign in to your identity provider and arrive in their Control organisation. If they already had a Control password, their first SSO sign-in may fail once while we link the two; the second attempt works.
+  </Step>
+</Steps>
+
+## Set up OIDC with Okta
+
+<Accordion title="What to know before setting up OIDC">
+  - **You send us** your Okta authorization server's issuer URL (for example
+  `https://yourcompany.okta.com/oauth2/default`), plus the client ID and client
+  secret of the OIDC web app you create for Control. - **We send you** the
+  redirect URI to add to that app, and a sign-in URL if you want a Control tile
+  on your Okta dashboard. Owners also see both in **Settings → Sign-in
+  methods**. - **Allow Control on the authorization server.** Add an access
+  policy rule for the app with the Authorization Code grant and the `openid`,
+  `profile` and `email` scopes. Without it, Okta shows "Policy evaluation
+  failed". - **Okta must send a verified email address** that matches the
+  address the person was invited with. - Send the client secret through a secure
+  channel, never by plain email or chat.
+</Accordion>
+
+## After setup
+
+- **Signing out of Control doesn't sign you out of your identity provider.**
+  Selecting **Continue with single sign-on** (or **Continue with Okta**, with
+  OIDC) again may sign you straight back in until your identity provider session
+  ends.
+- **Changing to a different identity provider**, or a different metadata URL or
+  issuer, means CoinCover has to approve your email domains again. Until we do,
+  people on those domains sign in with a password.
+- **Switching between SAML and OIDC** means turning SSO off first, then setting
+  it up again with the other protocol.
+- **Turning SSO off** takes everyone in your organisations back to password
+  sign-in straight away.
+
+## Troubleshooting
+
+| What you see                                           | What to check                                                                                                                                |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| No **Continue with single sign-on** button for someone | Their email domain isn't approved yet, or they haven't been invited to Control.                                                              |
+| An error after signing in to your identity provider    | The app must send email, first name and last name. With Okta, check the three attribute statements, and that we've set Control to read them. |
+| Entra ID error AADSTS50011 or AADSTS700016             | The Reply URL or Identifier in Entra ID doesn't exactly match Control's values.                                                              |
+| Entra ID error AADSTS50105                             | The person isn't assigned to the Control app in Entra ID.                                                                                    |
+| The Okta tile for the SAML app doesn't work            | Expected. Use a Bookmark App pointing to Control's Sign-on URL instead.                                                                      |
+
+<Tip>
+  For help setting up SSO, or to approve your email domains, contact your
+  CoinCover account manager or
+  [support@coincover.com](mailto:support@coincover.com).
+</Tip>
