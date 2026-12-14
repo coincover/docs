@@ -2,7 +2,7 @@
 title: "CLI reference"
 ---
 
-Lookup tables for the CoinCover CLI. For the install-and-use walkthrough, see the [CoinCover CLI guide](/institutional-recovery/cli-integration-guide).
+Lookup tables for the CoinCover Key Vault CLI. To install the CLI and choose a task, see the [CLI overview](/institutional-recovery/cli-integration-guide).
 
 ## Environments and API hosts
 
@@ -49,10 +49,10 @@ After **Recover key material**, the CLI asks **Which recovery package do you hav
 
 | Mode | File size | Summary |
 | --- | --- | --- |
-| **RSA \+ passphrase (recommended)** | up to **401 bytes** | Two layers; uploads via secure data; enclave checksum verified. |
-| **RSA only** | up to **445 bytes** | One layer; no passphrase. |
-| **Envelope encryption \+ passphrase** | **above 470 bytes**, up to **10 MB** | Passphrase plus DEK envelope; uploads a **ZIP** via secure file. |
-| **Envelope encryption only** | any size, up to **10 MB** | DEK envelope, no passphrase; uploads a **ZIP** via secure file. |
+| **RSA + passphrase (recommended)** | up to **401 bytes** | Two layers: your passphrase and CoinCover's RSA key. Checksum verified after upload. |
+| **RSA only** | up to **445 bytes** | One layer: CoinCover's RSA key. No passphrase. Checksum verified after upload. |
+| **Envelope encryption + passphrase** | **above 470 bytes**, up to **10 MB** | Your passphrase plus a data key wrapped with CoinCover's RSA key. Uploads a **ZIP** package. |
+| **Envelope encryption only** | any size, up to **10 MB** | A data key wrapped with CoinCover's RSA key, no passphrase. Uploads a **ZIP** package. |
 
 The key file must be non-empty. **Envelope encryption + passphrase** requires files **larger than 470 bytes**. In CoinCover Control, **Envelope encryption only** is labelled **Envelope encryption**.
 
@@ -64,17 +64,17 @@ When you choose **Create my own passphrase**, it must be 16–128 characters, us
 
 ## Supported platforms and release assets
 
-macOS (Intel or Apple Silicon), Linux (x86\_64 or ARM64), or Windows x64. Replace `v0.x.x` with the release tag.
+macOS (Apple silicon or Intel), Linux (x64 or arm64) or Windows x64. Replace `v0.x.x` with the release tag.
 
 | Asset | Platform |
 | --- | --- |
-| `cc-cli-macos-arm64-v0.x.x` or `cc-cli-macos-arm64-v0.x.x.tar.gz` | macOS Apple Silicon |
+| `cc-cli-macos-arm64-v0.x.x` or `cc-cli-macos-arm64-v0.x.x.tar.gz` | macOS Apple silicon |
 | `cc-cli-macos-x64-v0.x.x` or `cc-cli-macos-x64-v0.x.x.tar.gz` | macOS Intel |
 | `cc-cli-linux-x64-v0.x.x` or `.tar.gz` | Linux x86\_64 |
 | `cc-cli-linux-arm64-v0.x.x` or `.tar.gz` | Linux ARM64 |
 | `cc-cli-win-x64-v0.x.x.exe` or `.zip` | Windows x64 |
 
-Tarballs contain an executable named `coincover` at the archive root. Bare binaries (no extension) use the `cc-cli-*` filename — rename to `coincover` when adding to your `PATH`. Each release may include `checksums.txt` (and Cosign signature files on internal releases) for verification.
+Tarballs contain an executable named `coincover` at the archive root. Bare binaries (no extension) use the `cc-cli-*` filename: rename to `coincover` when adding to your `PATH`. Each release includes `checksums.txt` for verification.
 
 ## Local configuration file
 
@@ -86,6 +86,8 @@ Settings are stored at `~/.coincover/config.json`.
 | API keys (per environment) | Private key files |
 | Saved User ID and Customer name |  |
 | Backup receipts (after each successful backup) |  |
+
+To change these settings, choose **Switch environment / API key** or **Set / update saved User ID & Customer name** in **Online workflows**. The saved User ID and Customer name apply in every environment, and each backup can override them. They're sent to CoinCover as `user_identifier` and `organisation.customer_name`.
 
 The file is created with mode `0600` (readable only by your user). It is **not encrypted** on disk — use full-disk encryption on the machine and restrict who can access your account. For stronger protection, future versions may move secrets into the OS keychain.
 
@@ -133,7 +135,7 @@ Each line is ISO-timestamped. API keys, passphrases, private keys, and ciphertex
 | **Recovered file "unsupported format" in Archive Utility** | The recovered file is plaintext with a misleading name if the manifest lacked `original_filename`; rename to the correct extension (e.g. `.jpeg`). |
 | **Selected payload.enc instead of ZIP** | Go up one folder and choose `*-backup-package.zip`, not files inside an extracted package. |
 | **Permission denied (Linux/macOS)** | Run `chmod +x` on the binary. |
-| **macOS blocks the app** | See the Gatekeeper steps in the [Key Vault CLI guide](/institutional-recovery/cli-integration-guide#install-and-run). For the files downloaded from Control, open **System Settings**, choose **Privacy & Security**, then **Open Anyway**. |
+| **macOS blocks the app** | See the macOS steps in [Install the CLI](/institutional-recovery/cli-integration-guide#install-the-cli). For the files downloaded from Control, open **System Settings**, choose **Privacy & Security**, then **Open Anyway**. |
 | **Cancelled backup before review** | No upload occurred; safe to restart. |
 | **Declined review (Proceed? No)** | No API calls; nothing changed on CoinCover. |
 
