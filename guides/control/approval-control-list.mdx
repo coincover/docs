@@ -23,6 +23,11 @@ Changing who's on an ACL, what role each member has, or its approval policy isn'
 | **What doesn't need a vote** | Renaming the ACL, and attaching more backups to it. Only an Organisation Owner can do either. |
 | **Voting window** | Set for your organisation. Seven days by default. |
 | **Verification of Vote** | Each member's identity is verified at the point of voting, with an optional hardware security key for added assurance. |
+| **Your plan** | **Majority** and Normal members are always available. **Percentage**, **Exact count**, **Veto** and **Must approve** need **ACL configuration** in your plan. |
+
+<Note>
+  If **ACL configuration** isn't in your plan, those options show as **Not in your plan** when you create or edit an ACL. ACLs that already use them keep working for every vote and recovery, and you can still change their threshold or remove a role. See [Your plan and features](/guides/control/plan-and-features).
+</Note>
 
 ## Approval policies
 
@@ -109,10 +114,10 @@ flowchart TD
     As an Organisation Owner, go to **Access Control Lists** and select **Create ACL**.
   </Step>
   <Step title="Select a policy type">
-    On **Select Policy Type**, choose **Majority**, **Percentage** or **Exact count**. See [Approval policies](#approval-policies) for how each one works.
+    On **Select Policy Type**, choose **Majority**, **Percentage** or **Exact count**. See [Approval policies](#approval-policies) for how each one works. **Percentage** and **Exact count** need **ACL configuration** in your plan.
   </Step>
   <Step title="Assign members and roles">
-    On **Assign ACL Members**, set the threshold if your policy needs one: the percentage for **Percentage**, or the number of approvals for **Exact count**. Then add each member by choosing their role: **Normal**, **Veto** or **Must**. Choosing a role adds the person. Selecting **Normal** again on a Normal member takes them off the list.
+    On **Assign ACL Members**, set the threshold if your policy needs one: the percentage for **Percentage**, or the number of approvals for **Exact count**. Then add each member by choosing their role: **Normal**, **Veto** or **Must**. **Veto** and **Must** need **ACL configuration** in your plan. Choosing a role adds the person. Selecting **Normal** again on a Normal member takes them off the list.
 
     The panel beside the list shows **The rule, in plain English**, for example "At least 3 of 5 members must approve", and names each Veto and Must-approve member. You can't continue while the rule could never pass. For example, an Exact count of 4 with only 3 members is blocked.
   </Step>
