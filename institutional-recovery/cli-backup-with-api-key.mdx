@@ -1,1 +1,75 @@
+---
+title: "Back up key material with the CLI and an API key"
+sidebarTitle: "Back up with an API key"
+description: "Encrypt a key file on your own machine with the CoinCover Key Vault CLI and upload only the ciphertext to CoinCover, using the API key issued at onboarding."
+keywords:
+  - "CLI"
+  - "online backup"
+  - "API key"
+  - "envelope encryption"
+  - "Key Vault"
+---
 
+In **Online workflows**, the Key Vault CLI allocates a CoinCover RSA-4096 key, encrypts your key file on your machine, and uploads only the ciphertext. You need a network connection and the API key CoinCover issued at onboarding. To encrypt on a device that never connects to a network, [back up from a Control request](/institutional-recovery/cli-backup-from-control-request) instead.
+
+## Before you start
+
+| Requirement | Notes |
+| --- | --- |
+| **The CLI** | See [Install the CLI](/institutional-recovery/cli-integration-guide#install-the-cli). |
+| **API key** | Issued by CoinCover at onboarding, one for each environment (`uat` or `prod`). |
+| **Control ID** | Provided by CoinCover for each backup. It links the backup you upload to your organisation in Control. |
+| **Key file** | Within the size limit of the encryption type you choose. See [size limits](/institutional-recovery/cli-reference#protection-modes-and-size-limits). |
+
+## Set up the CLI
+
+The first time you choose **Online workflows**, the CLI asks for:
+
+1. **Environment**: `uat` or `prod`.
+2. **API key** for that environment. Input is masked, and the key is saved for that environment.
+3. **User ID** and **Customer name**: defaults for future backups. You can change them for a single backup.
+
+The CLI saves these in `~/.coincover/config.json` and shows the active environment before each menu. Check it shows `prod` before you back up real key material. To change the settings later, use **Switch environment / API key** or **Set / update saved User ID & Customer name** from the menu.
+
+## Back up
+
+Nothing is sent to CoinCover until you confirm the review screen. Until then you can cancel with **Esc** or **Ctrl+C**.
+
+<Steps>
+  <Step title="Start the backup">
+    Choose **Online workflows**, then **Back up key material**. Keep the saved **User ID** and **Customer name** for this backup, or enter different ones.
+  </Step>
+  <Step title="Choose HOT or COLD">
+    Choose the CoinCover key pair that protects the backup:
+
+    | Key pair | What it means |
+    | --- | --- |
+    | **HOT** | CoinCover's key is held online in its enclave. Recovery is released as soon as your approvers sign off. |
+    | **COLD** | CoinCover's key is generated and held offline. CoinCover retrieves it before release, within 24 hours of approval. |
+
+    The choice is permanent for this backup.
+  </Step>
+  <Step title="Choose the encryption type">
+    Choose **RSA + passphrase** (recommended), **RSA only**, **Envelope encryption + passphrase** or **Envelope encryption only**. RSA types suit small files such as a private key or seed phrase. Envelope types take files up to 10 MB and upload a ZIP package. Pick a type that fits your key file: see [size limits](/institutional-recovery/cli-reference#protection-modes-and-size-limits).
+  </Step>
+  <Step title="Name the backup and select the key file">
+    Enter a **Backup name** (for example `q2-treasury-key`) and a **Backup ID** (for example `p1`). Then select the key file in the file browser. Type to filter the list.
+  </Step>
+  <Step title="Enter the Control ID">
+    Check the backup summary, then enter the **Control ID** CoinCover gave you for this backup.
+  </Step>
+  <Step title="Set a passphrase">
+    For **RSA + passphrase** and **Envelope encryption + passphrase** only. By default the CLI generates a strong passphrase and asks you to type it back to confirm you saved it. To use your own, choose **Create my own passphrase**: it must meet the [passphrase rules](/institutional-recovery/cli-reference#passphrase-rules-custom-passphrases).
+
+    <Warning>
+      Save the passphrase outside the CLI. CoinCover can't recover it, and you need it to recover the backup.
+    </Warning>
+  </Step>
+  <Step title="Review and upload">
+    Check the review panel and choose **Yes** at **Proceed?** (the default is **No**). The CLI allocates a CoinCover RSA-4096 key, encrypts the file on your machine and uploads the ciphertext. For RSA types it then verifies the checksum.
+
+    On success the CLI shows the `backup_id` and `key_id` and saves a [receipt](/institutional-recovery/cli-reference#backup-receipts) under `~/.coincover/receipts/`.
+  </Step>
+</Steps>
+
+The backup then appears on the **Backups** page in CoinCover Control. Until it has an Access Control List, nothing can be recovered: see [Set up your Access Control List](/guides/control/approval-control-list).
