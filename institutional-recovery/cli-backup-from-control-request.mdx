@@ -1,0 +1,78 @@
+---
+title: "Back up key files offline from a Control request"
+sidebarTitle: "Back up from Control"
+description: "Plan backups in CoinCover Control, encrypt the key files with the Key Vault CLI on an offline device, and upload only the encrypted response to Control."
+keywords:
+  - "CLI"
+  - "offline backup"
+  - "Control backup request"
+  - "air-gapped"
+  - "Key Vault"
+---
+
+With a Control backup request, you plan backups in CoinCover Control, encrypt the key files with the Key Vault CLI on a device that never connects to a network, and bring back only the encrypted result for Control to store. The offline device needs no API key, and CoinCover never holds your plaintext key material.
+
+## Before you start
+
+| Requirement | Notes |
+| --- | --- |
+| **CLI backups enabled** | **With the CoinCover CLI** appears under **Add backup** in Control when CLI backups are enabled for your organisation and your plan has room. If it shows **Not in your plan** or **Limit reached**, ask CoinCover support. |
+| **Organisation Owner** | Only an Organisation Owner who has completed identity verification can create a backup request. |
+| **An offline device** | macOS (Apple silicon or Intel), Linux (x64 or arm64) or Windows x64. You don't need to install the CLI first: Control's download includes it. |
+| **A USB drive** | To carry the request to the offline device and the response back. |
+| **Key files** | On the offline device. Each must fit the size limit of the encryption type you plan for it. See [size limits](/institutional-recovery/cli-reference#protection-modes-and-size-limits). |
+
+## Back up
+
+<Steps>
+  <Step title="Start the request in Control">
+    On the **Backups** page, select **Add backup**. Choose the **Partner** the backups are for, then **With the CoinCover CLI**.
+  </Step>
+  <Step title="Plan the backups">
+    Add one row per key file, up to 20 in one request. Each row needs:
+
+    - **Backup name**: shown on the offline device and in Control.
+    - **Backup ID (optional)**: generated for you if left empty. Each backup in a request needs its own.
+    - **Keys**: **Hot** or **Cold**. Hot keeps CoinCover's private key in its online enclave. Cold keeps it offline, so recovery waits for CoinCover to retrieve it. One request can mix both. If your partner uses one key type only, every backup uses it.
+    - **Encryption type**: **RSA + passphrase** (recommended), **Envelope encryption + passphrase**, **RSA only** or **Envelope encryption**. Choose a type that fits the key file: the CLI won't encrypt a file that's outside the type's [size limit](/institutional-recovery/cli-reference#protection-modes-and-size-limits).
+
+    Use **All keys** and **All encryption** to set every row at once, then select **Next: Review**.
+  </Step>
+  <Step title="Create the request">
+    Check the request, then select **Create request**. CoinCover creates one RSA-4096 key pair per backup, hot or cold as you chose, and puts the public keys in the request. Nothing encrypted is stored yet.
+
+    <Warning>
+      You can't change a backup's keys or encryption type after the request is created.
+    </Warning>
+  </Step>
+  <Step title="Download the files">
+    Choose the offline device's **Operating system**, then **Download files**. Three files download: the request file, step-by-step instructions, and the Key Vault CLI for that operating system. **Copy instructions** copies the same steps. Copy all three files to a USB drive.
+
+    Each backup in the request shows the stage **Key allocated** on the **Backups** page until it's stored. Requests don't expire, and everyone in your organisation who can see backups can see them.
+  </Step>
+  <Step title="Encrypt on the offline device">
+    Follow the downloaded instructions to start the CLI. Choose **Offline workflows**, then **Process Control backup request**, and select the request file. For each backup, select the key file and, for passphrase types, set and confirm a passphrase.
+
+    If a key file doesn't fit the planned encryption type, the CLI asks `Choose another file for "<backup name>"?` Answer **No** to skip that backup. The CLI never changes a backup's encryption type.
+
+    When it finishes, the CLI writes a response file (`.json`) next to the request file. It doesn't upload anything. Copy the response file to the USB drive.
+  </Step>
+  <Step title="Upload the response file">
+    In Control, open the **Backups** page and select **Upload response file**:
+
+    - **Upload file**: add the `.json` response file.
+    - **Check**: Control matches each backup to the request and confirms envelope checksums. A file for a different request, or a backup whose encrypted data changed after the CLI wrote it, stores nothing.
+    - **Store**: select **Store N backups**. For hot keys, RSA backups are checksum-verified in CoinCover's enclave as they're stored.
+
+    Skipped backups aren't stored. To finish them, run **Process Control backup request** again with the same request file and upload the new response file. If a key file doesn't fit its planned encryption type, plan that backup again in a new request with a type that fits.
+  </Step>
+  <Step title="Assign Access Control Lists">
+    Under **Assign Access Control Lists**, choose the ACL that approves recoveries for each backup, or use **Set all to**. Choose **No ACL yet (skip)** to assign one later from the backup's page. See [Set up your Access Control List](/guides/control/approval-control-list).
+  </Step>
+</Steps>
+
+<Note>
+  If you set a passphrase, store it safely outside the CLI. CoinCover can't recover it.
+</Note>
+
+If Control rejects the response file, see [Troubleshooting](/institutional-recovery/cli-reference#troubleshooting). To get a backup back, see [Recover key material with the CLI](/institutional-recovery/cli-recover-key-material).
