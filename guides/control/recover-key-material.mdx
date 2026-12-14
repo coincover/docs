@@ -35,6 +35,9 @@ Recovery is how your organisation gets its backed-up key material released when 
   <Step title="Collect and decrypt">
     Download the encrypted package from Control and decrypt it with your GPG private key. See [Create a GPG key pair](/guides/control/create-gpg-key#decrypt-the-recovery-package) for the decryption steps on macOS, Windows and the command line.
   </Step>
+  <Step title="Restore CLI backups with the Key Vault CLI">
+    For a backup made with the CoinCover Key Vault CLI, finish the recovery on your own machine with the CLI's **Recover key material**. It works offline. **RSA + passphrase** and **RSA only** backups use **Data recovery (no RSA private key)**. Envelope backups use the **RSA private key** route. See [Recover key material](/institutional-recovery/cli-integration-guide#recover-key-material) in the CLI guide.
+  </Step>
 </Steps>
 
 <Note>
