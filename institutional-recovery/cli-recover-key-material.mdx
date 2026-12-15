@@ -1,0 +1,60 @@
+---
+title: "Recover key material with the CLI"
+sidebarTitle: "Recover with the CLI"
+description: "Decrypt a recovery package released by CoinCover Control on your own machine with the Key Vault CLI, offline, using the route that matches your backup type."
+keywords:
+  - "CLI"
+  - "recovery"
+  - "decrypt"
+  - "recovery package"
+  - "Key Vault"
+---
+
+Once your approval policy is satisfied, CoinCover Control releases a recovery package encrypted to your GPG key. The Key Vault CLI then decrypts the backup on your own machine. **Recover key material** is in both **Online workflows** and **Offline workflows**, and makes no network calls. To raise the recovery in Control first, see [Recover key material through CoinCover Control](/guides/control/recover-key-material).
+
+## Before you start
+
+- **Decrypt the recovery package with GPG** outside the CLI. The CLI doesn't decrypt GPG.
+- **Have the backup passphrase ready** if the backup used one. This is the passphrase saved at backup time, not your CoinCover Control password.
+
+## Choose a route
+
+After **Recover key material**, the CLI asks **Which recovery package do you have?**
+
+| Route | Use it for | What you select |
+| --- | --- | --- |
+| **Data recovery (no RSA private key)** | **RSA + passphrase** and **RSA only** backups | The GPG-decrypted recovery file |
+| **RSA private key** | **Envelope encryption** backups (with or without a passphrase), and older small-file packages that include the RSA private key | The decrypted PEM private key, then the encrypted backup file |
+
+## Data recovery (no RSA private key)
+
+<Steps>
+  <Step title="Select the decrypted recovery file">
+    Choose **Data recovery (no RSA private key)** and select the GPG-decrypted recovery file (binary or base64), not the `.gpg` file. If you select a file that's still GPG-encrypted, or an envelope ZIP, the CLI tells you which route to use instead.
+  </Step>
+  <Step title="Enter the passphrase">
+    For an **RSA + passphrase** backup, enter the backup passphrase. You have 3 attempts. **RSA only** skips this step.
+  </Step>
+  <Step title="Collect the recovered file">
+    The CLI writes the recovered key file as `recovered_<name>` next to the file you selected.
+  </Step>
+</Steps>
+
+## RSA private key
+
+<Steps>
+  <Step title="Select the private key">
+    Choose **RSA private key** and select the decrypted private key: unencrypted PKCS#8 PEM, starting `-----BEGIN PRIVATE KEY-----`.
+  </Step>
+  <Step title="Select the encrypted backup file">
+    For envelope backups, select the ZIP package (for example `p1-backup-package.zip`), not `payload.enc` or `wrapped_dek.bin` from an extracted copy. For older small-file packages, select the RSA ciphertext. The CLI detects base64 or binary, and the backup type, automatically.
+  </Step>
+  <Step title="Enter the passphrase">
+    For a passphrase backup, enter the backup passphrase. You have 3 attempts, then the CLI returns to the main menu. Backups without a passphrase skip this step.
+  </Step>
+  <Step title="Collect the recovered file">
+    The CLI writes the recovered file next to the encrypted file: `recovered_<original filename>` for envelope backups, or `recovered_<encrypted filename>` for small-file backups. The recovered file isn't a ZIP, so don't unzip it. If the file already exists, the CLI asks before overwriting.
+  </Step>
+</Steps>
+
+If the recovered file has the wrong extension or won't open, see [Troubleshooting](/institutional-recovery/cli-reference#troubleshooting).

@@ -35,6 +35,9 @@
               "institutional-recovery/back-up-key-material",
               "institutional-recovery/add-a-backup-key",
               "institutional-recovery/cli-integration-guide",
+              "institutional-recovery/cli-backup-from-control-request",
+              "institutional-recovery/cli-backup-with-api-key",
+              "institutional-recovery/cli-recover-key-material",
               "institutional-recovery/cli-reference",
               "institutional-recovery/testing"
             ]
