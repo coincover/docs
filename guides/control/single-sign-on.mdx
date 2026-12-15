@@ -113,19 +113,46 @@ SSO needs to be in your plan. Talk to your CoinCover account manager or
 
 ## Set up OIDC with Okta
 
-<Accordion title="What to know before setting up OIDC">
-  - **You send us** your Okta authorization server's issuer URL (for example
-  `https://yourcompany.okta.com/oauth2/default`), plus the client ID and client
-  secret of the OIDC web app you create for Control. - **We send you** the
-  redirect URI to add to that app, and a sign-in URL if you want a Control tile
-  on your Okta dashboard. Owners also see both in **Settings → Sign-in
-  methods**. - **Allow Control on the authorization server.** Add an access
-  policy rule for the app with the Authorization Code grant and the `openid`,
-  `profile` and `email` scopes. Without it, Okta shows "Policy evaluation
-  failed". - **Okta must send a verified email address** that matches the
-  address the person was invited with. - Send the client secret through a secure
-  channel, never by plain email or chat.
-</Accordion>
+<Steps>
+  <Step title="Get Control's OIDC details">
+    An Organisation Owner opens **Settings → Sign-in methods** in Control and, under **Protocol**, chooses **OIDC (Okta)**. Control shows two values to copy into Okta:
+
+    | Control field | Where it goes in Okta |
+    | --- | --- |
+    | **Sign-in redirect URI** | **Sign-in redirect URIs** on the Control app |
+    | **Okta Initiate login URI** | **Initiate login URI** on the Control app. Optional: you need it only for a Control tile on the Okta dashboard. |
+
+    You can also ask CoinCover support for them.
+  </Step>
+  <Step title="Create the Control app in Okta">
+    1. Go to **Applications → Create App Integration**, choose **OIDC - OpenID Connect** and **Web Application**, and name it `CoinCover Control`.
+    2. Under **Grant type**, keep **Authorization Code**.
+    3. Set **Sign-in redirect URIs** to Control's **Sign-in redirect URI**.
+    4. If you want a Control tile on the Okta dashboard, set **Login initiated by** to **Either Okta or App** and **Initiate login URI** to Control's **Okta Initiate login URI**. Leave **Federation Broker Mode** off, or the tile and app assignments won't work.
+    5. Assign the people who should sign in to Control, and require two factors in the app's authentication policy.
+    6. Copy the app's **Client ID** and **Client secret**.
+  </Step>
+  <Step title="Allow Control on your authorization server">
+    1. Go to **Security → API → Authorization Servers** and open the server Control will use, usually **default**. Copy its **Issuer URI**, for example `https://yourcompany.okta.com/oauth2/default`. Use this, not your bare Okta address.
+    2. On the **Access Policies** tab, add a policy assigned to the Control app (or to all clients) if none applies to it yet.
+    3. Add a rule to that policy with the **Authorization Code** grant, for any user assigned the app, allowing at least the `openid`, `profile` and `email` scopes. Keep the rule active.
+
+    <Note>
+      Without this rule, Okta shows "Policy evaluation failed" when someone tries to sign in to Control.
+    </Note>
+  </Step>
+  <Step title="Turn on OIDC in Control">
+    In **Settings → Sign-in methods**, enter the **Issuer URL**, **Client ID** and **Client secret**, choose **Okta only** or **Okta or password**, and select **Enable Okta SSO**. Control checks that it can reach your issuer before it saves, so the issuer must be a public `https` URL.
+
+    Or send the three values to CoinCover support and we'll turn it on for you. Send the client secret through a secure channel, never by plain email or chat.
+  </Step>
+  <Step title="Send us your email domains">
+    Send CoinCover support the email domains your people use. We check that your company owns each one and approve them. Until a domain is approved, nobody on it can sign in with Okta.
+  </Step>
+  <Step title="Test it">
+    In a private browser window, someone who has been invited to Control enters their email on the sign-in page and selects **Continue with Okta**. They sign in to Okta and arrive in their Control organisation. Okta must send a verified email address that matches the one they were invited with. If they already had a Control password, their first sign-in with Okta may fail once while we link the two; the second attempt works.
+  </Step>
+</Steps>
 
 ## After setup
 
@@ -136,6 +163,7 @@ SSO needs to be in your plan. Talk to your CoinCover account manager or
 - **Changing to a different identity provider**, or a different metadata URL or
   issuer, means CoinCover has to approve your email domains again. Until we do,
   people on those domains sign in with a password.
+- **Rotating your Okta client secret**: enter the new secret in **Settings → Sign-in methods** and select **Update Okta SSO**. Leaving the field blank keeps the current secret.
 - **Switching between SAML and OIDC** means turning SSO off first, then setting
   it up again with the other protocol.
 - **Turning SSO off** takes everyone in your organisations back to password
@@ -145,8 +173,10 @@ SSO needs to be in your plan. Talk to your CoinCover account manager or
 
 | What you see                                           | What to check                                                                                                                                |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| No **Continue with single sign-on** button for someone | Their email domain isn't approved yet, or they haven't been invited to Control.                                                              |
-| An error after signing in to your identity provider    | The app must send email, first name and last name. With Okta, check the three attribute statements, and that we've set Control to read them. |
+| No **Continue with single sign-on** (or **Continue with Okta**) button for someone | Their email domain isn't approved yet, or they haven't been invited to Control. |
+| An error after signing in to your identity provider | With SAML, the app must send email, first name and last name. With Okta, check the three attribute statements, and that we've set Control to read them. With OIDC, Okta must send a verified email address that matches the invited one. |
+| Okta shows "400 Bad Request: Policy evaluation failed" (OIDC) | Your authorization server has no active access policy rule for the Control app. See step 3 of [Set up OIDC with Okta](#set-up-oidc-with-okta). Also check the person is assigned to the app. |
+| The Control tile on the Okta dashboard shows an error (OIDC) | **Initiate login URI** must be Control's **Okta Initiate login URI**, not the redirect URI, and Okta SSO must be turned on in Control. |
 | Entra ID error AADSTS50011 or AADSTS700016             | The Reply URL or Identifier in Entra ID doesn't exactly match Control's values.                                                              |
 | Entra ID error AADSTS50105                             | The person isn't assigned to the Control app in Entra ID.                                                                                    |
 | The Okta tile for the SAML app doesn't work            | Expected. Use a Bookmark App pointing to Control's Sign-on URL instead.                                                                      |
