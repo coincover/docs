@@ -24,6 +24,7 @@ A recovery is not something you get to repeat, and there is no way to add deriva
 |  |  |
 | --- | --- |
 | **Applies to** | Fireblocks workspaces backed up with CoinCover |
+| **IP allowlist** | Optional. Vault sync calls Fireblocks from three fixed IP addresses per environment, which you can add to the API user's IP allowlist |
 | **Who sets it up** | An organisation owner, in CoinCover Control. CoinCover is not involved |
 | **Access needed** | A Fireblocks read-only (Viewer) API user, and its private key |
 | **What CoinCover reads** | Vault accounts, the assets in each, and the addresses under them. Nothing else |
@@ -118,6 +119,7 @@ Setup produces three things. It's easier to follow once you know where each one 
     - **Name:** something recognisable, such as `CoinCover`.
     - **Role:** **Viewer**, the lowest-privilege role that can list vaults and addresses.
     - **CSR file:** upload `api_user.csr` from the folder you made in the previous step. Upload the `.csr` file, never the `.key` file.
+    - **IP allowlist (optional):** you can restrict the API user to CoinCover's IP addresses. See [Restrict the API user by IP address](#restrict-the-api-user-by-ip-address).
 
     Select **Add user**. Fireblocks asks for owner approval before the API user goes live. Once it's approved, the user shows as **Active** in the users list.
 
@@ -194,6 +196,38 @@ CoinCover's record is cumulative: it keeps everything it has ever seen in the wo
 **Stores:** the vault accounts, with the identifier Fireblocks issued and the name you gave them there; the wallet addresses, with the asset, the address itself, its type, any tag and its index; the credentials you supplied, as ciphertext only; and one record per refresh showing whether it succeeded and how much it found.
 
 The credentials cannot be read back. They're encrypted the moment they arrive and only the encrypted form is kept, so no screen, interface or CoinCover person can return them. If you've lost your own copy, issue a new API user at Fireblocks and link again.
+
+## Restrict the API user by IP address
+
+Vault sync calls Fireblocks from a fixed set of IP addresses. You can add them to your API user's IP allowlist in Fireblocks, so the API key is only accepted when the call comes from CoinCover. This is optional: an API user without an allowlist accepts calls from any address, and Vault sync works either way.
+
+Use the addresses for the CoinCover environment your workspace is linked in:
+
+| Environment | IP addresses |
+| --- | --- |
+| Production | `18.170.108.242`<br />`3.10.65.36`<br />`18.168.89.60` |
+| UAT | `18.130.140.222`<br />`13.134.168.197`<br />`35.176.71.86` |
+
+<Warning>
+  Add all three addresses for your environment. A refresh can come from any one of them, so an allowlist that's missing one makes refreshes fail some of the time.
+</Warning>
+
+Control shows the same list for the environment you're signed in to: in the dialog you link the workspace from, and in the **Fireblocks IP allowlist (optional)** panel on the Vault Sync page once the workspace is linked. Each address has its own copy button, and **Copy all** copies the whole list, one address per line.
+
+<Steps>
+  <Step title="Add the addresses in Fireblocks">
+    In the Fireblocks console, add the three addresses to the IP allowlist of the API user you created for CoinCover.
+  </Step>
+  <Step title="Refresh on demand in Control">
+    Trigger a refresh from the Vault Sync page and check it succeeds. That confirms Fireblocks accepts calls from CoinCover's addresses.
+  </Step>
+</Steps>
+
+If the workspace is already linked, you don't need to link it again. Adding an allowlist changes nothing in Control; only Fireblocks enforces it.
+
+### If a refresh fails after you add the allowlist
+
+When Fireblocks refuses a call because it came from an address that isn't on the allowlist, the refresh fails and the Vault Sync page shows **Sync Failed**, saying the IP address is not on the API user's IP allowlist. Check that all three addresses for your environment are on the allowlist and none is mistyped, then refresh again.
 
 ## If you change or revoke credentials
 
