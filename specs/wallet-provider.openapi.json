@@ -289,9 +289,10 @@
             "enum": [
               "rsa4096",
               "secp256k1",
-              "ed25519"
+              "ed25519",
+              "mlkem1024-p384"
             ],
-            "description": "Type of cryptographic key to generate. rsa4096 for encryption of recovery material; secp256k1 or ed25519 for blockchain backup signers."
+            "description": "Type of cryptographic key to generate. rsa4096 for encryption of recovery material; secp256k1 or ed25519 for blockchain backup signers; mlkem1024-p384 for quantum-safe encryption of recovery material with HPKE (encryption only)."
           },
           "key_environment": {
             "type": "string",
@@ -423,17 +424,65 @@
             "description": "SHA-256 checksum of the original plaintext for verification (required for partner endpoint)"
           },
           "data": {
-            "type": "string",
-            "format": "base64",
-            "description": "Base64-encoded encrypted data"
+            "description": "Either a base64 RSA-OAEP-SHA256 ciphertext (for rsa4096 keys), or an HPKE envelope object (for mlkem1024-p384 keys, the only form they accept). The shape, and an envelope's alg, selects the padding type. The envelope's fields are set out in [Quantum-safe keys](/guides/quantum-safe-keys).",
+            "oneOf": [
+              {
+                "title": "RSA-OAEP ciphertext",
+                "type": "string",
+                "format": "base64",
+                "description": "Base64-encoded encrypted data"
+              },
+              {
+                "title": "HPKE envelope",
+                "type": "object",
+                "description": "HPKE envelope (RFC 9180 base mode, MLKEM1024-P384 / HKDF-SHA384 / AES-256-GCM, info coincover/backup/v1) sealed to an mlkem1024-p384 key. Binary fields are base64url. See the Quantum-safe keys guide.",
+                "required": ["alg", "kem_id", "kdf_id", "aead_id", "enc", "ct"],
+                "additionalProperties": false,
+                "properties": {
+                  "alg": {
+                    "type": "string",
+                    "enum": ["HPKE-MLKEM1024-P384"]
+                  },
+                  "kem_id": {
+                    "type": "integer",
+                    "enum": [81],
+                    "description": "0x0051, MLKEM1024-P384"
+                  },
+                  "kdf_id": {
+                    "type": "integer",
+                    "enum": [2],
+                    "description": "0x0002, HKDF-SHA384"
+                  },
+                  "aead_id": {
+                    "type": "integer",
+                    "enum": [2],
+                    "description": "0x0002, AES-256-GCM"
+                  },
+                  "enc": {
+                    "type": "string",
+                    "description": "Encapsulated secret, 1665 bytes, base64url"
+                  },
+                  "ct": {
+                    "type": "string",
+                    "description": "Ciphertext with its 16-byte AES-GCM tag appended, base64url"
+                  },
+                  "kid": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "description": "Sender's label for the recipient key; stored as metadata.envelope_kid"
+                  },
+                  "aad": {
+                    "type": "string",
+                    "description": "Additional authenticated data passed to HPKE, base64url"
+                  }
+                }
+              }
+            ]
           },
           "padding_type": {
             "type": "string",
-            "enum": [
-              "OAEP"
-            ],
-            "default": "OAEP",
-            "description": "Padding type used for encryption"
+            "enum": ["OAEP", "HPKE-MLKEM1024-P384"],
+            "description": "Optional. Derived from data when omitted: OAEP for a string, HPKE-MLKEM1024-P384 for an HPKE envelope. A value that contradicts data is rejected."
           },
           "metadata": {
             "type": "object",

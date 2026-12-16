@@ -69,7 +69,10 @@
           {
             "group": "Keys",
             "icon": "key",
-            "pages": ["guides/validating-key-signatures"]
+            "pages": [
+              "guides/validating-key-signatures",
+              "guides/quantum-safe-keys"
+            ]
           },
           {
             "group": "Using CoinCover Control",
