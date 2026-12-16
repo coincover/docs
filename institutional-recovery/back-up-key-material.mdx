@@ -1,6 +1,7 @@
 ---
 title: "Back up key material"
 description: "Encrypt your own recovery material client-side and store it with CoinCover, using an RSA key."
+sidebarTitle: "Encrypt and store a backup"
 ---
 
 This guide covers the **encrypt-and-store** approach: you encrypt recovery material — seed phrases, key shares, or backup files — client-side with an `rsa4096` key, and store the ciphertext with CoinCover. We never see plaintext, and the private key needed to recover it never leaves our enclave.
