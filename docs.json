@@ -32,6 +32,16 @@
             "group": "Recover for Institutions",
             "pages": [
               "institutional-recovery/overview",
+              {
+                "group": "API integration",
+                "icon": "code",
+                "pages": []
+              },
+              {
+                "group": "Key Vault CLI",
+                "icon": "terminal",
+                "pages": []
+              },
               "institutional-recovery/back-up-key-material",
               "institutional-recovery/add-a-backup-key",
               "institutional-recovery/cli-integration-guide",
