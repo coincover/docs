@@ -15,10 +15,11 @@ If you run on a wallet platform we already integrate with, recovery is served **
 | --- | --- | --- |
 | [Fireblocks](/partner-guides/fireblocks) | MPC-CMP, 3-of-3 | RSA encryption via Partner API |
 | [BitGo](/partner-guides/bitgo) | Multi-sig, 2-of-3 | Key ceremony |
-| [Cobo](/partner-guides/cobo) | MPC, 2-of-3 | Key ceremony |
+| Cobo | MPC, 2-of-3 | Key ceremony |
 | [Utila](/partner-guides/utila) | MPC, 2-of-2 | RSA encryption via Partner API |
 | [Fordefi](/partner-guides/fordefi) | MPC, 2-of-2 | Manual handover (no API) |
 | [Copper](/partner-guides/copper) | MPC, 2-of-3 (Copper Unlimited) | Key ceremony |
+| [Coinbase Prime](/partner-guides/coinbase-prime) | Onchain Wallet (non-custodial) | Recovery passphrase encrypted with the Key Vault CLI |
 
 If your platform is on this list, talk to your account manager — we handle the integration through the platform.
 
@@ -64,15 +65,33 @@ Whichever route you take, the protections are the same:
   </Card>
 </CardGroup>
 
-## What's next
+## How recovery works
+
+However you back up, every recovery is requested and approved in CoinCover Control. What you do with the released material depends on how you backed it up:
 
 <CardGroup cols={2}>
+  <Card title="Recover through Control" icon="key" href="/guides/control/recover-key-material">
+    Raise the request, gather approvals and download the released material. For API backups.
+  </Card>
+
+  <Card title="Recover with the CLI" icon="terminal" href="/institutional-recovery/cli-recover-key-material">
+    Decrypt a recovery package released by Control on your own machine. For CLI backups.
+  </Card>
+</CardGroup>
+
+## What's next
+
+<CardGroup cols={3}>
   <Card title="Back up a key" href="/institutional-recovery/back-up-key-material">
     The encrypt-and-store API integration.
   </Card>
 
   <Card title="Add CoinCover as a backup key" href="/institutional-recovery/add-a-backup-key">
     Make CoinCover part of your multi-sig or MPC setup.
+  </Card>
+
+  <Card title="Install the CLI" href="/institutional-recovery/cli-integration-guide">
+    Back up and recover from the command line.
   </Card>
 </CardGroup>
 

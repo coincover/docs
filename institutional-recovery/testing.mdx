@@ -48,7 +48,7 @@ These are the API-side failures most worth rehearsing.
 | **Wrong padding type** | Submit `padding_type: "PKCS1"` or any value other than `OAEP`. Expect `400 Bad Request`. |
 | **Oversized file** | Upload a file larger than 10MB to `/v1/partner/secure/file`. Expect `413 Payload Too Large`. |
 | **Unsupported file type** | Upload with a `Content-Type` other than `application/octet-stream`. Expect `415 Unsupported Media Type`. |
-| **Network failure mid-flight** | Drop the connection during a store operation. Confirm your retry logic reaches a consistent end-state — see [error handling](/operations/error-handling) for the recommended pattern. |
+| **Network failure mid-flight** | Drop the connection during a store operation. Confirm your retry logic reaches a consistent end-state. |
 
 ### Failure paths — recovery flow
 
