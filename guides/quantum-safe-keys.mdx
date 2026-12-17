@@ -1,0 +1,258 @@
+---
+title: "Quantum-safe keys"
+description: "Encrypt recovery material client-side with an mlkem1024-p384 key, and store it with CoinCover."
+icon: "atom"
+---
+
+This guide covers backing up recovery material with an `mlkem1024-p384` key — a post-quantum key that pairs ML-KEM-1024 with ECDH on the P-384 curve. The shape is the same as with an `rsa4096` key: you encrypt client-side, store the ciphertext with CoinCover, and the private key needed to recover it never leaves our enclave. What changes is the encryption — you seal your data with HPKE rather than RSA-OAEP.
+
+If you're encrypting with an `rsa4096` key, see [Back up key material](/institutional-recovery/back-up-key-material) instead.
+
+## Why use a quantum-safe key
+
+Recovery material has to stay confidential for as long as the wallet holds value, which can be many years. Ciphertext recorded today could be decrypted later by a quantum computer capable of breaking RSA and elliptic-curve cryptography. An `mlkem1024-p384` key is built to resist that: ML-KEM-1024 is the NIST post-quantum standard (FIPS 203), and because it's paired with P-384, an attacker would need to break **both** to read your data.
+
+It's an **encryption-only** key. It can't sign, so it can't be the backup key in a multi-sig wallet, and it can't carry a recovery policy.
+
+<Note>
+  Wallet providers use the same flow through `POST /v1/partner/keys` and `POST /v1/partner/secure/data`, with the `organisation`, `package` and checksum requirements from the [API integration guide](/wallet-provider-recovery/api-integration-guide).
+</Note>
+
+## Step 1 — Authenticate
+
+Authenticate with a Bearer token in the `Authorization` header — a JWT or a long-lived API key.
+
+```bash
+export COINCOVER_API_KEY="<your-jwt-or-api-key>"
+export COINCOVER_BASE_URL="https://service.uat-keys.coincover.com"
+```
+
+## Step 2 — Choose HOT or COLD
+
+You choose the environment per key, and it's fixed for the life of the key.
+
+| Environment | When to use it |
+| --- | --- |
+| `HOT` | Online generation and storage. Best for high-frequency operations and low-latency access. |
+| `COLD` | Offline generation and storage with enhanced isolation. Best for high-value wallets and the strictest security requirements. |
+
+## Step 3 — Assign a key
+
+Call `POST /v1/keys` with `key_type: "mlkem1024-p384"`. Everything else about the request — `key_environment`, `organisation`, `package` and `sign_with` — works as it does for any other key type.
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "$COINCOVER_BASE_URL/v1/keys" \
+  -H "Authorization: Bearer $COINCOVER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_identifier": "treasury-wallet-01",
+    "key_type": "mlkem1024-p384",
+    "key_environment": "COLD"
+  }'
+```
+
+```typescript Node
+const res = await fetch(`${baseUrl}/v1/keys`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${apiKey}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    user_identifier: "treasury-wallet-01",
+    key_type: "mlkem1024-p384",
+    key_environment: "COLD",
+  }),
+});
+const { key_id, public_key, signature } = await res.json();
+```
+
+```python Python
+import requests
+
+res = requests.post(
+    f"{base_url}/v1/keys",
+    headers={
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    },
+    json={
+        "user_identifier": "treasury-wallet-01",
+        "key_type": "mlkem1024-p384",
+        "key_environment": "COLD",
+    },
+)
+key = res.json()
+key_id, public_key = key["key_id"], key["public_key"]
+```
+
+</CodeGroup>
+
+The `public_key` comes back as 3330 hex characters — the raw 1665-byte MLKEM1024-P384 public key. Unlike an RSA key, there's no PEM conversion: hex-decode it and hand the bytes straight to your HPKE library.
+
+Store the `key_id` against your wallet record. The response also carries a `signature` over the `public_key`, signed by the generating enclave — verify it against CoinCover's published JWKS before relying on the key, exactly as for other key types. See [Validating key signatures](/guides/validating-key-signatures). If verification fails, treat the response as untrusted and escalate.
+
+## Step 4 — Encrypt client-side
+
+Seal the plaintext to the public key with [HPKE](https://www.rfc-editor.org/rfc/rfc9180) in base mode, using the MLKEM1024-P384 KEM, HKDF-SHA384 and AES-256-GCM, with the UTF-8 bytes of `coincover/backup/v1` as the `info`. An envelope sealed with any other `info` won't open in our enclave.
+
+<Note>
+  The checksum must be SHA-256 of the **plaintext**, not the ciphertext. It's optional for `HOT` keys and required for `COLD` keys — a `COLD` key's private key is offline, so your checksum is what verifies the backup later. We recommend always sending it.
+</Note>
+
+The example below uses the [`hpke`](https://www.npmjs.com/package/hpke) package. On Node 24.22 or later, Node's own Web Crypto provides MLKEM1024-P384; on older versions, import `KEM_MLKEM1024_P384` from [`@panva/hpke-noble`](https://www.npmjs.com/package/@panva/hpke-noble) and use it in place of `HPKE.KEM_MLKEM1024_P384`. In other languages, use any RFC 9180 library that supports KEM `0x0051`.
+
+```typescript Node
+import crypto from "node:crypto";
+import * as HPKE from "hpke";
+
+const suite = new HPKE.CipherSuite(
+  HPKE.KEM_MLKEM1024_P384,
+  HPKE.KDF_HKDF_SHA384,
+  HPKE.AEAD_AES_256_GCM,
+);
+
+async function encrypt(
+  publicKeyHex: string,
+  plaintext: Buffer,
+  options: { kid?: string; aad?: Buffer } = {},
+) {
+  const publicKey = await suite.DeserializePublicKey(Buffer.from(publicKeyHex, "hex"));
+  const { encapsulatedSecret, ciphertext } = await suite.Seal(publicKey, plaintext, {
+    info: new TextEncoder().encode("coincover/backup/v1"),
+    ...(options.aad ? { aad: options.aad } : {}),
+  });
+
+  const data = {
+    alg: "HPKE-MLKEM1024-P384",
+    kem_id: 0x0051,
+    kdf_id: 0x0002,
+    aead_id: 0x0002,
+    enc: Buffer.from(encapsulatedSecret).toString("base64url"),
+    ct: Buffer.from(ciphertext).toString("base64url"),
+    ...(options.kid ? { kid: options.kid } : {}),
+    ...(options.aad ? { aad: options.aad.toString("base64url") } : {}),
+  };
+  const checksum = crypto.createHash("sha256").update(plaintext).digest("hex");
+  return { data, checksum };
+}
+```
+
+The result is an **envelope** object, which you send as `data` in the next step:
+
+| Field | Description |
+| --- | --- |
+| `alg` | Always `HPKE-MLKEM1024-P384`. |
+| `kem_id` / `kdf_id` / `aead_id` | The HPKE suite: `81` (`0x0051`), `2` and `2`. |
+| `enc` | The encapsulated secret, 1665 bytes, base64url-encoded. |
+| `ct` | The ciphertext with its 16-byte AES-GCM tag appended, base64url-encoded. |
+| `kid` | Optional. Your own label for the key, up to 256 characters. We store it with the backup as `metadata.envelope_kid`. |
+| `aad` | Optional. Additional authenticated data, base64url-encoded — useful for binding context such as a wallet ID into the ciphertext. |
+
+There's no RSA-style size limit. HPKE seals a payload of any size in one go, so a full key-share file fits in a single envelope, up to the request size limit.
+
+## Step 5 — Store encrypted data
+
+Send the envelope **object** — not a JSON string — as `data` to `POST /v1/secure/data`, with the plaintext checksum and the public key. You can leave out `padding_type`: we take it from the envelope's `alg`.
+
+```bash
+curl -X POST "$COINCOVER_BASE_URL/v1/secure/data" \
+  -H "Authorization: Bearer $COINCOVER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "public_key": "8f3a1c...",
+    "checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "data": {
+      "alg": "HPKE-MLKEM1024-P384",
+      "kem_id": 81,
+      "kdf_id": 2,
+      "aead_id": 2,
+      "enc": "x1Yq...",
+      "ct": "Qm9v...",
+      "kid": "treasury-wallet-01"
+    }
+  }'
+```
+
+You get back a `backup_id`. Store it — it's the handle to find this exact backup again. For a `HOT` key, our enclave opens the envelope and checks your checksum before we store it, so a badly sealed envelope is rejected straight away.
+
+<Note>
+  Use `/v1/secure/data` for `mlkem1024-p384` backups rather than the file endpoint. `/v1/secure/file` stores your bytes as they are, so it can't confirm the file was sealed to the key.
+</Note>
+
+## Step 6 — Verify the key and backup
+
+Confirm integrity with the self-service `verify` endpoints, right after assignment and storage and periodically thereafter as a drill. They work for `mlkem1024-p384` keys exactly as for other key types.
+
+```bash
+# Confirm the key's shards reconstruct and the pair is valid
+curl "$COINCOVER_BASE_URL/v1/hot/keys/$KEY_ID/verify" \
+  -H "Authorization: Bearer $COINCOVER_API_KEY"
+
+# Confirm a stored backup is valid and recoverable
+curl "$COINCOVER_BASE_URL/v1/hot/backups/$BACKUP_ID/verify" \
+  -H "Authorization: Bearer $COINCOVER_API_KEY"
+```
+
+<Note>
+  These checks run on `HOT` keys and their backups only. A `COLD` key returns `400`.
+</Note>
+
+## Step 7 — Recover a backup
+
+Recovery runs through CoinCover Control, the same way as for any other backup: someone in your organisation raises a recovery request, the backup's Access Control List approves it, and you download the recovered material. For a `COLD` key, our team retrieves the offline material first. The full flow is in [Recover key material through CoinCover Control](/guides/control/recover-key-material).
+
+There's nothing ML-KEM-specific for you to hold or run at recovery time. Our enclave opens the envelope and encrypts the original plaintext to the GPG public key you supply with the request — so you don't need the `mlkem1024-p384` private key or an HPKE library. Decrypt the package with your GPG private key and you get back exactly the bytes you sealed in step 4, so their SHA-256 matches the checksum you stored. If you don't have a GPG key pair yet, see [Create a GPG key pair](/guides/control/create-gpg-key).
+
+<Note>
+  The recovered package is protected by your GPG key, not by ML-KEM — with a typical RSA-4096 GPG key, that's classical encryption. Decrypt the package once you've downloaded it rather than keeping the encrypted copy.
+</Note>
+
+### If the recovery includes a file backup
+
+When a recovery request also covers a file backup on the same key, Control recovers the key itself rather than each backup. Your package then holds the key's private key — a 32-byte seed, as 64 hex characters — alongside your envelopes exactly as you stored them, and you open each envelope yourself. Decrypt the package with GPG as above, then open each envelope with the seed, using the `suite` from step 4:
+
+```typescript Node
+async function decrypt(seedHex: string, envelope: { enc: string; ct: string; aad?: string }) {
+  const privateKey = await suite.DeserializePrivateKey(Buffer.from(seedHex, "hex"), false);
+  const plaintext = await suite.Open(
+    privateKey,
+    Buffer.from(envelope.enc, "base64url"),
+    Buffer.from(envelope.ct, "base64url"),
+    {
+      info: new TextEncoder().encode("coincover/backup/v1"),
+      ...(envelope.aad ? { aad: Buffer.from(envelope.aad, "base64url") } : {}),
+    },
+  );
+  return Buffer.from(plaintext);
+}
+```
+
+The seed is the private key for everything sealed to this key. Treat it like the recovered material itself, and don't keep it once you've opened your backups.
+
+## Step 8 — Test before you ship
+
+Run through the going to production checklist before cutting production traffic to live keys. The most common issues, and the `400` message each one returns:
+
+- RSA-OAEP ciphertext sent to an `mlkem1024-p384` key — `an ml-kem-1024-p384 key only accepts HPKE-MLKEM1024-P384 envelopes`
+- An HPKE envelope sent to an `rsa4096` key — `padding_type HPKE-MLKEM1024-P384 is only for ml-kem-1024-p384 keys`
+- `enc`, `ct` or `aad` encoded as standard base64 rather than base64url — `data.enc must be a non-empty base64url string` (or `data.ct`, `data.aad`)
+- An extra field on the envelope — `data.<field> is not an HPKE envelope field`
+- A `COLD` key with no checksum — `checksum is required to store an envelope for a COLD key`
+- The wrong `info`, the wrong public key, or an envelope changed after sealing — `Backup verification failed: DECRYPTION_ERROR`
+- Checksum computed over the ciphertext rather than the plaintext — `Backup verification failed: CHECKSUM_MISMATCH`
+- `policy_template_id` on the assign-key request — `mlkem1024-p384` keys can't carry a recovery policy
+
+## What's next
+
+<CardGroup cols={2}>
+  <Card title="Validating key signatures" href="/guides/validating-key-signatures">
+    Confirm a key came from a CoinCover enclave before you encrypt to it.
+  </Card>
+
+  <Card title="Back up key material" href="/institutional-recovery/back-up-key-material">
+    The same flow with an `rsa4096` key and RSA-OAEP.
+  </Card>
+</CardGroup>
