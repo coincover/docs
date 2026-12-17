@@ -1,6 +1,7 @@
 ---
 title: "Back up key material"
 description: "Encrypt your own recovery material client-side and store it with CoinCover, using an RSA key."
+sidebarTitle: "Encrypt and store a backup"
 ---
 
 This guide covers the **encrypt-and-store** approach: you encrypt recovery material — seed phrases, key shares, or backup files — client-side with an `rsa4096` key, and store the ciphertext with CoinCover. We never see plaintext, and the private key needed to recover it never leaves our enclave.
@@ -243,11 +244,11 @@ The [testing page](/institutional-recovery/testing) has the full sandbox matrix.
 ## What's next
 
 <CardGroup cols={2}>
-  <Card title="Add CoinCover as a backup key" href="/business-recovery/add-a-backup-key">
+  <Card title="Add CoinCover as a backup key" href="/institutional-recovery/add-a-backup-key">
     Use a secp256k1 key as the backup key in your multi-sig or MPC wallet.
   </Card>
 
-  <Card title="API reference" href="/business-recovery/api-reference">
+  <Card title="API reference" href="/api-reference/keys/assign-a-new-key">
     Every endpoint, request, and response.
   </Card>
 </CardGroup>

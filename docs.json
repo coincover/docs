@@ -32,14 +32,26 @@
             "group": "Recover for Institutions",
             "pages": [
               "institutional-recovery/overview",
-              "institutional-recovery/back-up-key-material",
-              "institutional-recovery/add-a-backup-key",
-              "institutional-recovery/cli-integration-guide",
-              "institutional-recovery/cli-backup-from-control-request",
-              "institutional-recovery/cli-backup-with-api-key",
-              "institutional-recovery/cli-recover-key-material",
-              "institutional-recovery/cli-reference",
-              "institutional-recovery/testing"
+              {
+                "group": "API integration",
+                "icon": "code",
+                "pages": [
+                  "institutional-recovery/back-up-key-material",
+                  "institutional-recovery/add-a-backup-key",
+                  "institutional-recovery/testing"
+                ]
+              },
+              {
+                "group": "Key Vault CLI",
+                "icon": "terminal",
+                "pages": [
+                  "institutional-recovery/cli-integration-guide",
+                  "institutional-recovery/cli-backup-from-control-request",
+                  "institutional-recovery/cli-backup-with-api-key",
+                  "institutional-recovery/cli-recover-key-material",
+                  "institutional-recovery/cli-reference"
+                ]
+              }
             ]
           },
           {
