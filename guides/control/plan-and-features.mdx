@@ -1,0 +1,95 @@
+---
+title: "Your plan and features"
+sidebarTitle: "Plan & features"
+description: "See which optional CoinCover Control features are in your plan, what happens when a feature isn't, and how to ask CoinCover to add one."
+icon: "list-check"
+keywords:
+  - "plan"
+  - "features"
+  - "Plan & features"
+  - "not in your plan"
+  - "Talk to CoinCover support"
+  - "security keys"
+  - "single sign-on"
+  - "Recovery Readiness"
+  - "ACL configuration"
+---
+
+Some CoinCover Control features are part of your plan. Your plan covers your whole company: every organisation your company has in Control gets the same features. You can see what's in it on the **Plan & features** page, and ask CoinCover to add a feature from inside Control.
+
+## At a glance
+
+|  |  |
+| --- | --- |
+| **Where to see your plan** | **Settings → Plan & features** |
+| **Who can see it** | Signed-in members of your organisation |
+| **Who changes it** | CoinCover. Nobody in your organisation can switch a feature on or off. |
+| **What it covers** | Every organisation in your company |
+| **How to ask for a feature** | Select **Talk to CoinCover support** wherever the feature appears. Any member can ask. |
+| **When a change applies** | Straight away. Nobody needs to sign out. Reload the page if Control still shows the old plan. |
+
+## Features that are part of a plan
+
+| Feature | What it lets you do | Guide |
+| --- | --- | --- |
+| **Security keys** | Register YubiKeys, other FIDO2 keys and passkeys, use them as your second factor, and require a key tap before sensitive actions such as voting on a recovery | [Set up your security keys](/guides/control/security-keys) |
+| **Single sign-on** | Set up or change single sign-on with SAML 2.0 or OpenID Connect (Okta) | [Set up single sign-on](/guides/control/single-sign-on) |
+| **Recovery Readiness** | Test recoveries with your own approvers, readiness training, and readiness certificates | |
+| **ACL configuration** | **Percentage** and **Exact count** approval policies, and **Must approve** and **Veto** members on your Access Control Lists | [Set up your Access Control List](/guides/control/approval-control-list) |
+
+Everything else in Control doesn't depend on your plan. That includes backups, **Majority** Access Control Lists and voting, recoveries, identity verification, passwords, magic links and authenticator apps.
+
+## See what's in your plan
+
+Open **Settings**, then **Plan & features**. The page has two lists:
+
+- **Included in your plan:** the features your company has.
+- **Available to add:** features you don't have yet, with what each one does and a **Talk to CoinCover support** button.
+
+## When a feature isn't in your plan
+
+Control still shows the feature where you'd use it, marked **Not in your plan**, with a short description and a **Talk to CoinCover support** button. For example:
+
+- **Security keys:** under **Profile → Security**, and as a second-factor option in **Settings → Sign-in methods**.
+- **Single sign-on:** in **Settings → Sign-in methods**.
+- **Recovery Readiness:** its page in the sidebar shows a preview.
+- **ACL configuration:** when you create or edit an Access Control List, **Percentage**, **Exact count**, **Must approve** and **Veto** are locked. **Majority** is always available.
+
+If you try one of these actions through the API, Control answers `403` with the code `feature_not_enabled`.
+
+## Ask for a feature
+
+<Steps>
+  <Step title="Select Talk to CoinCover support">
+    Select **Talk to CoinCover support** on the feature, either where it appears in Control or under **Available to add** on **Plan & features**.
+  </Step>
+  <Step title="Add a message and send it">
+    Control fills in a message for you. Change it if you want to add detail, then select **Send request**.
+  </Step>
+  <Step title="CoinCover gets back to you">
+    The request goes to CoinCover support, who reply by email. The button now reads **Request sent to CoinCover support**. Once we've added the feature, it moves to **Included in your plan** and you can use it straight away.
+  </Step>
+</Steps>
+
+You can also contact your CoinCover account manager or [support@coincover.com](mailto:support@coincover.com).
+
+## What you already use
+
+If your company already used one of these features, it's in your plan. If a feature isn't in your plan, what you've already set up keeps working, and you need the feature to add or change it:
+
+| Feature | What keeps working | What needs the feature |
+| --- | --- | --- |
+| **Security keys** | Keys people have registered still sign them in, and they can remove them. | Registering new keys, and requiring a key tap before sensitive actions. |
+| **Single sign-on** | People keep signing in with SSO. Owners can still turn SSO off. | Setting up SSO or changing its settings. |
+| **ACL configuration** | Existing Access Control Lists keep their policy and their **Must approve** and **Veto** members for every vote and recovery. You can still change a policy's threshold, or remove a role. | Switching to **Percentage** or **Exact count**, or giving someone **Must approve** or **Veto**. |
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Get started" icon="circle-play" href="/guides/control/get-started">
+    How your organisation signs in, and setting up your account.
+  </Card>
+  <Card title="Set up your Access Control List" icon="user-shield" href="/guides/control/approval-control-list">
+    Approval policies and member roles.
+  </Card>
+</CardGroup>
