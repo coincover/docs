@@ -199,10 +199,12 @@ Call `POST /v1/verification/start` to begin a new recovery-specific session. Mon
 ```json
 {
   "verification_id": "string",
-  "status": "CREATED | PENDING | NEEDS_REVIEW | APPROVED | DECLINED | FAILED | EXPIRED",
+  "status": "CREATED | PENDING | COMPLETED | NEEDS_REVIEW | APPROVED | DECLINED | FAILED | EXPIRED | REDACTED",
   "updated_at": "string (ISO timestamp)"
 }
 ```
+
+`COMPLETED` means the user has finished the check and it is awaiting a decision. Keep waiting for `APPROVED`, `DECLINED` or `NEEDS_REVIEW`.
 
 ### Step 2 — Recover the backup
 
